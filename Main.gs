@@ -71,3 +71,14 @@ function getConfiguredSpreadsheet(key) {
     throw new Error('Nie udało się otworzyć arkusza ' + key + '. Sprawdź link i uprawnienia dostępu.');
   }
 }
+
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+function renderHeader(title, subtitle) {
+  const template = HtmlService.createTemplateFromFile('Header');
+  template.title = title;
+  template.subtitle = subtitle;
+  return template.evaluate().getContent();
+}

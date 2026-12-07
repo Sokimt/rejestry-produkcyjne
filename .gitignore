@@ -1,0 +1,11 @@
+# Visual Studio
+.vs/
+
+# Pliki systemowe
+.DS_Store
+Thumbs.db
+
+# Pliki tymczasowe i kopie zapasowe
+*.tmp
+*.bak
+*.old
