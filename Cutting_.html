@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f4f1;
+      margin: 0;
+      padding: 20px;
+      color: #222;
+    }
+
+    .container {
+      position: relative;
+      max-width: 520px;
+      margin: 25px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 18px;
+      box-shadow: 0 3px 15px rgba(0,0,0,.08);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 30px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #777;
+      margin-bottom: 30px;
+      font-size: 17px;
+    }
+
+    label {
+      display: block;
+      font-size: 20px;
+      font-weight: bold;
+      margin: 22px 0 9px;
+    }
+
+    input, select {
+      width: 100%;
+      height: 62px;
+      font-size: 20px;
+      padding: 10px 14px;
+      border: 2px solid #ccc;
+      border-radius: 10px;
+      background: white;
+    }
+
+    input:focus, select:focus {
+      outline: 3px solid #b9dfc5;
+      border-color: #16834a;
+    }
+
+    button {
+      width: 100%;
+      height: 72px;
+      margin-top: 32px;
+      border: none;
+      border-radius: 12px;
+      background: #16834a;
+      color: white;
+      font-size: 25px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      background: #999;
+      cursor: wait;
+    }
+
+    #status {
+      text-align: center;
+      font-size: 19px;
+      font-weight: bold;
+      margin-top: 22px;
+      line-height: 1.5;
+    }
+
+    .success { color: #16834a; }
+    .error { color: #c62828; }
+
+    .hint {
+      color: #777;
+      font-size: 14px;
+      margin-top: 7px;
+    }
+
+    @media(max-width: 480px) {
+      body { padding: 10px; }
+      .container { padding: 22px; margin: 5px auto; }
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 30px;
+      transform: translateX(-45px);
+    }
+
+    .company-logo {
+      width: 95px;
+      height: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .header-text h1 {
+      text-align: left;
+      font-size: 27px;
+      margin: 0 0 8px;
+    }
+
+    .header-text .subtitle {
+      text-align: left;
+      margin: 0;
+      font-size: 16px;
+    }
+
+    @media(max-width: 480px) {
+      .company-logo {
+        width: 70px;
+      }
+
+      .header-text h1 {
+        font-size: 22px;
+      }
+
+      .header-text .subtitle {
+        font-size: 14px;
+      }
+    }
+
+    .back-arrow {
+      position: absolute;
+      top: 12px;
+      right: 15px;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #16834a;
+      color: white;
+      border-radius: 50%;
+      font-family: Arial, sans-serif;
+      font-size: 25px;
+      line-height: 1;
+      text-decoration: none;
+      z-index: 10;
+      padding: 0 0 0 0;
+    }
+  </style>
+</head>
+
+<body>
+   <div class="container">
+    <a href="<?= appUrl ?>" class="back-arrow" title="Wróć do wyboru">🠈</a>
+    <div class="header">
+      <img
+        src="https://pokarmzycia.pl/wp-content/uploads/2024/10/pokarmzycia-logo-head1.svg"
+        alt="Logo firmy"
+        class="company-logo"
+      >
+
+      <div class="header-text">
+        <h1>REJESTR CIĘCIA</h1>
+        <div class="subtitle">Wprowadź dane produkcyjne</div>
+      </div>
+    </div>
+
+    <form id="entryForm">
+
+      <label for="date">1. Data cięcia</label>
+      <input type="date" id="date" required>
+
+      <label for="assortment">2. Asortyment</label>
+      <select id="assortment" required>
+        <option value="">Ładowanie listy...</option>
+      </select>
+
+      <label for="batch">3. Partia produkcyjna</label>
+      <select id="batch" required disabled>
+        <option value="">Najpierw wybierz asortyment</option>
+      </select>
+
+      <div class="hint" id="batchHint">
+        Partie zostaną pobrane z plików Wysiew.
+      </div>
+
+      <label for="weight">4. Waga (kg)</label>
+      <input type="number" id="weight"
+        placeholder="Wpisz wagę"
+        min="0.01" step="any" required>
+
+      <button type="submit" id="saveButton">
+        ZAPISZ DANE
+      </button>
+
+    </form>
+
+    <div id="status" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('entryForm');
+    const button = document.getElementById('saveButton');
+    const status = document.getElementById('status');
+    const assortment = document.getElementById('assortment');
+    const batch = document.getElementById('batch');
+    const batchHint = document.getElementById('batchHint');
+    const dateInput = document.getElementById('date');
+
+    const today = new Date();
+    const localToday = new Date(
+      today.getTime() - today.getTimezoneOffset() * 60000
+    ).toISOString().slice(0, 10);
+
+    let batchRequestNumber = 0;
+
+    dateInput.value = localToday;
+
+    google.script.run
+      .withSuccessHandler(function(items) {
+        assortment.innerHTML =
+          '<option value="">Wybierz asortyment</option>';
+
+        if (!items || items.length === 0) {
+          assortment.innerHTML =
+            '<option value="">Brak asortymentów</option>';
+          showError('Nie znaleziono asortymentów w arkuszu Helper.');
+          return;
+        }
+
+        items.forEach(function(item) {
+          const option = document.createElement('option');
+          option.value = item;
+          option.textContent = item;
+          assortment.appendChild(option);
+        });
+      })
+      .withFailureHandler(function(error) {
+        showError(error);
+        assortment.innerHTML =
+          '<option value="">Błąd pobierania asortymentów</option>';
+      })
+      .cutting_getAssortments();
+
+    function loadBatches() {
+      const requestNumber = ++batchRequestNumber;
+
+      batch.disabled = true;
+      batch.innerHTML =
+        '<option value="">Ładowanie partii...</option>';
+
+      batchHint.textContent = 'Sprawdzam pliki Wysiew...';
+      status.textContent = '';
+      status.className = '';
+
+      if (!assortment.value || !dateInput.value) {
+        batch.innerHTML =
+          '<option value="">Najpierw wybierz asortyment</option>';
+        batchHint.textContent =
+          'Partie zostaną pobrane z plików Wysiew.';
+        return;
+      }
+
+      const cutDate = dateInput.value;
+
+      google.script.run
+        .withSuccessHandler(function(items) {
+          if (requestNumber !== batchRequestNumber) return;
+
+          batch.innerHTML = '';
+
+          if (!items || items.length === 0) {
+            batch.innerHTML =
+              '<option value="">Brak wysianych partii</option>';
+            batch.disabled = true;
+            batchHint.textContent =
+              'Nie znaleziono partii dla wybranego asortymentu w okresie dwóch ostatnich miesięcy.';
+            return;
+          }
+
+          batch.innerHTML =
+            '<option value="">Wybierz partię</option>';
+
+          items.forEach(function(item) {
+            const option = document.createElement('option');
+            option.value = item;
+            option.textContent = item;
+            batch.appendChild(option);
+          });
+
+          batch.disabled = false;
+          batchHint.textContent =
+            'Znaleziono partii: ' + items.length;
+        })
+        .withFailureHandler(function(error) {
+          if (requestNumber !== batchRequestNumber) return;
+
+          batch.innerHTML =
+            '<option value="">Błąd pobierania partii</option>';
+          batch.disabled = true;
+
+          batchHint.textContent =
+            'Nie udało się pobrać danych z plików Wysiew.';
+
+          showError(error);
+        })
+        .cutting_getBatches(assortment.value, cutDate);
+    }
+
+    assortment.addEventListener('change', loadBatches);
+    dateInput.addEventListener('change', loadBatches);
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const data = {
+        date: dateInput.value,
+        assortment: assortment.value,
+        batch: batch.value,
+        weight: document.getElementById('weight').value
+      };
+
+      if (!data.date) {
+        showError('Wybierz datę cięcia.');
+        dateInput.focus();
+        return;
+      }
+
+      if (!data.assortment) {
+        showError('Wybierz asortyment.');
+        assortment.focus();
+        return;
+      }
+
+      if (!data.batch) {
+        showError('Wybierz partię produkcyjną.');
+          batch.focus();
+          return;
+        }
+
+      if (!data.weight) {
+        showError('Wpisz wagę.');
+        document.getElementById('weight').focus();
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'ZAPISYWANIE...';
+      status.textContent = '';
+      status.className = '';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          status.textContent = result.message;
+          status.className = 'success';
+
+          form.reset();
+
+          dateInput.value = localToday;
+
+          batch.innerHTML =
+            '<option value="">Najpierw wybierz asortyment</option>';
+
+          batch.disabled = true;
+
+          batchHint.textContent =
+            'Partie zostaną pobrane z plików Wysiew.';
+
+          button.disabled = false;
+          button.textContent = 'ZAPISZ DANE';
+
+          window.scrollTo({top: 0, behavior: 'smooth'});
+        })
+        .withFailureHandler(function(error) {
+          showError(error);
+
+          button.disabled = false;
+          button.textContent = 'ZAPISZ DANE';
+        })
+        .cutting_submitEntry(data);
+    });
+
+    function showError(error) {
+      let message = 'Wystąpił błąd.';
+
+      if (typeof error === 'string') {
+        message = error;
+      } else if (error && error.message) {
+        message = error.message;
+      }
+
+      status.textContent = message;
+      status.className = 'error';
+    }
+  </script>
+</body>
+</html>
