@@ -255,21 +255,12 @@ function sowing_submitEntry(data) {
       throw new Error('Ilość paletek musi być dodatnią liczbą całkowitą.');
     }
 
-    const months = [
-      'Styczeń', 'Luty', 'Marzec', 'Kwiecień',
-      'Maj', 'Czerwiec', 'Lipiec', 'Sierpień',
-      'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
-    ];
-
-    const monthName = months[date.getMonth()];
+    const monthName = MONTH_NAMES[date.getMonth()];
     const sheet = ss.getSheetByName(monthName);
 
     if (!sheet) {
       throw new Error('Nie znaleziono zakładki: ' + monthName);
     }
-
-    const safeText = value =>
-      /^[=+\-@]/.test(value) ? "'" + value : value;
 
     const nextRow = Math.max(2, sheet.getLastRow() + 1);
 

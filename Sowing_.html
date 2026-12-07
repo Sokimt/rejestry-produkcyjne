@@ -134,335 +134,335 @@
     </div>
 
     <script>
-            const form = document.getElementById('entryForm');
-            const button = document.getElementById('saveButton');
-            const status = document.getElementById('status');
+              const form = document.getElementById('entryForm');
+              const button = document.getElementById('saveButton');
+              const status = document.getElementById('status');
 
-            const dateInput = document.getElementById('date');
-            const type = document.getElementById('type');
-            const assortment = document.getElementById('assortment');
-            const seedBatch = document.getElementById('seedBatch');
-            const seedHint = document.getElementById('seedHint');
+              const dateInput = document.getElementById('date');
+              const type = document.getElementById('type');
+              const assortment = document.getElementById('assortment');
+              const seedBatch = document.getElementById('seedBatch');
+              const seedHint = document.getElementById('seedHint');
 
-            const autoBatch = document.getElementById('autoBatch');
-            const automaticBatch = document.getElementById('automaticBatch');
-            const manualBatch = document.getElementById('manualBatch');
+              const autoBatch = document.getElementById('autoBatch');
+              const automaticBatch = document.getElementById('automaticBatch');
+              const manualBatch = document.getElementById('manualBatch');
 
-            const batchWeek = document.getElementById('batchWeek');
-            const batchDay = document.getElementById('batchDay');
+              const batchWeek = document.getElementById('batchWeek');
+              const batchDay = document.getElementById('batchDay');
 
-            const seedQuantity = document.getElementById('seedQuantity');
-            const trays = document.getElementById('trays');
-            const worker = document.getElementById('worker');
+              const seedQuantity = document.getElementById('seedQuantity');
+              const trays = document.getElementById('trays');
+              const worker = document.getElementById('worker');
 
-            const today = new Date();
+              const today = new Date();
 
-            const localToday = new Date(
-              today.getTime() - today.getTimezoneOffset() * 60000
-            ).toISOString().slice(0, 10);
+              const localToday = new Date(
+                today.getTime() - today.getTimezoneOffset() * 60000
+              ).toISOString().slice(0, 10);
 
-            dateInput.value = localToday;
+              dateInput.value = localToday;
 
-            // Wypełnienie list tygodni i dni
-            for (let i = 1; i <= 53; i++) {
-              const option = document.createElement('option');
-              option.value = i;
-              option.textContent = String(i).padStart(2, '0');
-              batchWeek.appendChild(option);
-            }
-
-            for (let i = 1; i <= 7; i++) {
-              const option = document.createElement('option');
-              option.value = i;
-              option.textContent = i;
-              batchDay.appendChild(option);
-            }
-
-            // Pobranie rodzajów i pracowników
-            google.script.run
-              .withSuccessHandler(function(result) {
-                fillSelect(type, result.types, 'Wybierz rodzaj');
-                fillSelect(worker, result.workers, 'Wybierz pracownika');
-              })
-              .withFailureHandler(showError)
-              .sowing_getFormOptions();
-
-            function fillSelect(select, items, placeholder) {
-              select.innerHTML = '';
-
-              const first = document.createElement('option');
-              first.value = '';
-              first.textContent = placeholder;
-              select.appendChild(first);
-
-              if (!items || items.length === 0) return;
-
-              items.forEach(function(item) {
+              // Wypełnienie list tygodni i dni
+              for (let i = 1; i <= 53; i++) {
                 const option = document.createElement('option');
-                option.value = item;
-                option.textContent = item;
-                select.appendChild(option);
-              });
-            }
-
-            // Wybranie rodzaju
-            type.addEventListener('change', function() {
-              status.textContent = '';
-              status.className = '';
-
-              assortment.disabled = true;
-              fillSelect(assortment, [], 'Ładowanie asortymentów...');
-
-              seedBatch.value = '';
-              seedHint.textContent =
-                'Po wybraniu asortymentu pojawi się przypisana partia nasion. Możesz ją zmienić.';
-
-              updateBatchMode();
-
-              if (!type.value) {
-                fillSelect(assortment, [], 'Najpierw wybierz rodzaj');
-                return;
+                option.value = i;
+                option.textContent = String(i).padStart(2, '0');
+                batchWeek.appendChild(option);
               }
 
+              for (let i = 1; i <= 7; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                batchDay.appendChild(option);
+              }
+
+              // Pobranie rodzajów i pracowników
               google.script.run
-                .withSuccessHandler(function(items) {
-                  fillSelect(assortment, items, 'Wybierz asortyment');
-
-                  assortment.disabled = false;
-
-                  if (!items || items.length === 0) {
-                    seedHint.textContent =
-                      'Brak asortymentów przypisanych do tego rodzaju.';
-                  }
+                .withSuccessHandler(function(result) {
+                  fillSelect(type, result.types, 'Wybierz rodzaj');
+                  fillSelect(worker, result.workers, 'Wybierz pracownika');
                 })
-                .withFailureHandler(function(error) {
-                  fillSelect(assortment, [], 'Błąd pobierania asortymentów');
-                  showError(error);
-                })
-                .sowing_getAssortments(type.value);
-            });
+                .withFailureHandler(showError)
+                .sowing_getFormOptions();
 
-            // Wybranie asortymentu – pobranie partii nasion
-            assortment.addEventListener('change', function() {
-              seedBatch.value = '';
-              status.textContent = '';
-              status.className = '';
+              function fillSelect(select, items, placeholder) {
+                select.innerHTML = '';
 
-              if (!assortment.value) {
+                const first = document.createElement('option');
+                first.value = '';
+                first.textContent = placeholder;
+                select.appendChild(first);
+
+                if (!items || items.length === 0) return;
+
+                items.forEach(function(item) {
+                  const option = document.createElement('option');
+                  option.value = item;
+                  option.textContent = item;
+                  select.appendChild(option);
+                });
+              }
+
+              // Wybranie rodzaju
+              type.addEventListener('change', function() {
+                status.textContent = '';
+                status.className = '';
+
+                assortment.disabled = true;
+                fillSelect(assortment, [], 'Ładowanie asortymentów...');
+
+                seedBatch.value = '';
                 seedHint.textContent =
-                  'Wybierz asortyment, aby pobrać przypisaną partię nasion.';
-                return;
-              }
+                  'Po wybraniu asortymentu pojawi się przypisana partia nasion. Możesz ją zmienić.';
 
-              seedHint.textContent = 'Pobieranie partii nasion...';
+                updateBatchMode();
 
-              google.script.run
-                .withSuccessHandler(function(result) {
-                  seedBatch.value = result || '';
-
-                  if (result) {
-                    seedHint.textContent =
-                      'Pobrano partię z arkusza Helper. Możesz ją zmienić.';
-                  } else {
-                    seedHint.textContent =
-                      'Brak przypisanej partii w Helper. Wpisz ją ręcznie.';
-                  }
-                })
-                .withFailureHandler(function(error) {
-                  seedHint.textContent =
-                    'Nie udało się pobrać partii. Wpisz ją ręcznie.';
-                  showError(error);
-                })
-                .sowing_getSeedBatch(assortment.value);
-            });
-
-            // Automatyczna lub ręczna partia produkcyjna
-            function updateBatchMode() {
-              if (type.value === 'Drobny') {
-                automaticBatch.style.display = 'block';
-                manualBatch.style.display = 'none';
-                updateAutomaticBatch();
-
-              } else if (type.value === 'Moczenie') {
-                automaticBatch.style.display = 'none';
-                manualBatch.style.display = 'block';
-                autoBatch.value = '';
-
-              } else {
-                automaticBatch.style.display = 'block';
-                manualBatch.style.display = 'none';
-                autoBatch.value = '';
-              }
-            }
-
-            // Wyliczanie numeru tygodnia ISO i dnia
-            function updateAutomaticBatch() {
-              if (type.value !== 'Drobny' || !dateInput.value) {
-                autoBatch.value = '';
-                return;
-              }
-
-              const parts = dateInput.value.split('-').map(Number);
-
-              const date = new Date(Date.UTC(
-                parts[0],
-                parts[1] - 1,
-                parts[2]
-              ));
-
-              const day = date.getUTCDay() || 7;
-
-              date.setUTCDate(date.getUTCDate() + 4 - day);
-
-              const yearStart = new Date(Date.UTC(
-                date.getUTCFullYear(), 0, 1
-              ));
-
-              const week = Math.ceil(
-                (((date - yearStart) / 86400000) + 1) / 7
-              );
-
-              autoBatch.value =
-                String(week).padStart(2, '0') + '/' + day;
-            }
-
-            dateInput.addEventListener('change', updateAutomaticBatch);
-            type.addEventListener('change', updateAutomaticBatch);
-
-            function showError(error) {
-              let message = 'Wystąpił błąd.';
-
-              if (typeof error === 'string') {
-                message = error;
-              } else if (error && error.message) {
-                message = error.message;
-              }
-
-              status.textContent = message;
-              status.className = 'error';
-            }
-
-            // Zapis formularza
-            form.addEventListener('submit', function(e) {
-              e.preventDefault();
-
-              const data = {
-                date: dateInput.value,
-                type: type.value,
-                assortment: assortment.value,
-                seedBatch: seedBatch.value.trim(),
-                batchWeek: batchWeek.value,
-                batchDay: batchDay.value,
-                seedQuantity: seedQuantity.value,
-                trays: trays.value,
-                worker: worker.value
-              };
-
-              if (!data.date) {
-                showError('Wybierz datę wysiewu.');
-                dateInput.focus();
-                return;
-              }
-
-              if (!data.type) {
-                showError('Wybierz rodzaj.');
-                type.focus();
-                return;
-              }
-
-              if (!data.assortment) {
-                showError('Wybierz asortyment.');
-                assortment.focus();
-                return;
-              }
-
-              if (!data.seedBatch) {
-                showError('Wpisz partię nasion.');
-                seedBatch.focus();
-                return;
-              }
-
-              if (data.type === 'Moczenie') {
-                if (!data.batchWeek) {
-                  showError('Wybierz tydzień partii produkcyjnej.');
-                  batchWeek.focus();
+                if (!type.value) {
+                  fillSelect(assortment, [], 'Najpierw wybierz rodzaj');
                   return;
                 }
 
-                if (!data.batchDay) {
-                  showError('Wybierz dzień partii produkcyjnej.');
-                  batchDay.focus();
+                google.script.run
+                  .withSuccessHandler(function(items) {
+                    fillSelect(assortment, items, 'Wybierz asortyment');
+
+                    assortment.disabled = false;
+
+                    if (!items || items.length === 0) {
+                      seedHint.textContent =
+                        'Brak asortymentów przypisanych do tego rodzaju.';
+                    }
+                  })
+                  .withFailureHandler(function(error) {
+                    fillSelect(assortment, [], 'Błąd pobierania asortymentów');
+                    showError(error);
+                  })
+                  .sowing_getAssortments(type.value);
+              });
+
+              // Wybranie asortymentu – pobranie partii nasion
+              assortment.addEventListener('change', function() {
+                seedBatch.value = '';
+                status.textContent = '';
+                status.className = '';
+
+                if (!assortment.value) {
+                  seedHint.textContent =
+                    'Wybierz asortyment, aby pobrać przypisaną partię nasion.';
                   return;
                 }
-              }
 
-              if (!data.seedQuantity.trim()) {
-                showError('Wpisz ilość nasion.');
-                seedQuantity.focus();
-                return;
-              }
+                seedHint.textContent = 'Pobieranie partii nasion...';
 
-              if (!data.trays) {
-                showError('Wpisz ilość paletek.');
-                trays.focus();
-                return;
-              }
+                google.script.run
+                  .withSuccessHandler(function(result) {
+                    seedBatch.value = result || '';
 
-              if (!data.worker) {
-                showError('Wybierz pracownika.');
-                worker.focus();
-                return;
-              }
+                    if (result) {
+                      seedHint.textContent =
+                        'Pobrano partię z arkusza Helper. Możesz ją zmienić.';
+                    } else {
+                      seedHint.textContent =
+                        'Brak przypisanej partii w Helper. Wpisz ją ręcznie.';
+                    }
+                  })
+                  .withFailureHandler(function(error) {
+                    seedHint.textContent =
+                      'Nie udało się pobrać partii. Wpisz ją ręcznie.';
+                    showError(error);
+                  })
+                  .sowing_getSeedBatch(assortment.value);
+              });
 
-              button.disabled = true;
-              button.textContent = 'ZAPISYWANIE...';
+              // Automatyczna lub ręczna partia produkcyjna
+              function updateBatchMode() {
+                if (type.value === 'Drobny') {
+                  automaticBatch.style.display = 'block';
+                  manualBatch.style.display = 'none';
+                  updateAutomaticBatch();
 
-              status.textContent = '';
-              status.className = '';
-
-              google.script.run
-                .withSuccessHandler(function(result) {
-                  status.textContent = result.message;
-                  status.className = 'success';
-
-                  form.reset();
-
-                  dateInput.value = localToday;
-
-                  fillSelect(
-                    assortment,
-                    [],
-                    'Najpierw wybierz rodzaj'
-                  );
-
-                  assortment.disabled = true;
-
-                  seedBatch.value = '';
-                  seedHint.textContent =
-                    'Po wybraniu asortymentu pojawi się przypisana partia nasion. Możesz ją zmienić.';
-
-                  batchWeek.value = '';
-                  batchDay.value = '';
-
+                } else if (type.value === 'Moczenie') {
+                  automaticBatch.style.display = 'none';
+                  manualBatch.style.display = 'block';
                   autoBatch.value = '';
-                  updateBatchMode();
 
-                  button.disabled = false;
-                  button.textContent = 'ZAPISZ DANE';
+                } else {
+                  automaticBatch.style.display = 'block';
+                  manualBatch.style.display = 'none';
+                  autoBatch.value = '';
+                }
+              }
 
-                  window.scrollTo({
-                    top: 0,
-                    behavior: 'smooth'
-                  });
-                })
-                .withFailureHandler(function(error) {
-                  showError(error);
+              // Wyliczanie numeru tygodnia ISO i dnia
+              function updateAutomaticBatch() {
+                if (type.value !== 'Drobny' || !dateInput.value) {
+                  autoBatch.value = '';
+                  return;
+                }
 
-                  button.disabled = false;
-                  button.textContent = 'ZAPISZ DANE';
-                })
-                .sowing_submitEntry(data);
-            });
+                const parts = dateInput.value.split('-').map(Number);
+
+                const date = new Date(Date.UTC(
+                  parts[0],
+                  parts[1] - 1,
+                  parts[2]
+                ));
+
+                const day = date.getUTCDay() || 7;
+
+                date.setUTCDate(date.getUTCDate() + 4 - day);
+
+                const yearStart = new Date(Date.UTC(
+                  date.getUTCFullYear(), 0, 1
+                ));
+
+                const week = Math.ceil(
+                  (((date - yearStart) / 86400000) + 1) / 7
+                );
+
+                autoBatch.value =
+                  String(week).padStart(2, '0') + '/' + day;
+              }
+
+              dateInput.addEventListener('change', updateAutomaticBatch);
+              type.addEventListener('change', updateAutomaticBatch);
+
+              function showError(error) {
+                let message = 'Wystąpił błąd.';
+
+                if (typeof error === 'string') {
+                  message = error;
+                } else if (error && error.message) {
+                  message = error.message;
+                }
+
+                status.textContent = message;
+                status.className = 'error';
+              }
+
+              // Zapis formularza
+              form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const data = {
+                  date: dateInput.value,
+                  type: type.value,
+                  assortment: assortment.value,
+                  seedBatch: seedBatch.value.trim(),
+                  batchWeek: batchWeek.value,
+                  batchDay: batchDay.value,
+                  seedQuantity: seedQuantity.value,
+                  trays: trays.value,
+                  worker: worker.value
+                };
+
+                if (!data.date) {
+                  showError('Wybierz datę wysiewu.');
+                  dateInput.focus();
+                  return;
+                }
+
+                if (!data.type) {
+                  showError('Wybierz rodzaj.');
+                  type.focus();
+                  return;
+                }
+
+                if (!data.assortment) {
+                  showError('Wybierz asortyment.');
+                  assortment.focus();
+                  return;
+                }
+
+                if (!data.seedBatch) {
+                  showError('Wpisz partię nasion.');
+                  seedBatch.focus();
+                  return;
+                }
+
+                if (data.type === 'Moczenie') {
+                  if (!data.batchWeek) {
+                    showError('Wybierz tydzień partii produkcyjnej.');
+                    batchWeek.focus();
+                    return;
+                  }
+
+                  if (!data.batchDay) {
+                    showError('Wybierz dzień partii produkcyjnej.');
+                    batchDay.focus();
+                    return;
+                  }
+                }
+
+                if (!data.seedQuantity.trim()) {
+                  showError('Wpisz ilość nasion.');
+                  seedQuantity.focus();
+                  return;
+                }
+
+                if (!data.trays) {
+                  showError('Wpisz ilość paletek.');
+                  trays.focus();
+                  return;
+                }
+
+                if (!data.worker) {
+                  showError('Wybierz pracownika.');
+                  worker.focus();
+                  return;
+                }
+
+                button.disabled = true;
+                button.textContent = 'ZAPISYWANIE...';
+
+                status.textContent = '';
+                status.className = '';
+
+                google.script.run
+                  .withSuccessHandler(function(result) {
+                    status.textContent = result.message;
+                    status.className = 'success';
+
+                    form.reset();
+
+                    dateInput.value = localToday;
+
+                    fillSelect(
+                      assortment,
+                      [],
+                      'Najpierw wybierz rodzaj'
+                    );
+
+                    assortment.disabled = true;
+
+                    seedBatch.value = '';
+                    seedHint.textContent =
+                      'Po wybraniu asortymentu pojawi się przypisana partia nasion. Możesz ją zmienić.';
+
+                    batchWeek.value = '';
+                    batchDay.value = '';
+
+                    autoBatch.value = '';
+                    updateBatchMode();
+
+                    button.disabled = false;
+                    button.textContent = 'ZAPISZ DANE';
+
+                    window.scrollTo({
+                      top: 0,
+                      behavior: 'smooth'
+                    });
+                  })
+                  .withFailureHandler(function(error) {
+                    showError(error);
+
+                    button.disabled = false;
+                    button.textContent = 'ZAPISZ DANE';
+                  })
+                  .sowing_submitEntry(data);
+              });
     </script>
 </body>
 </html>

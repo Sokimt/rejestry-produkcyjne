@@ -2,6 +2,7 @@
 <html>
 <head>
     <base target="_top">
+    <?!= include('SharedStyles'); ?>
     <style>
         * {
             box-sizing: border-box;
@@ -96,19 +97,27 @@
                 transform: translateX(-16px);
             }
         }
+
+        /* Zachowanie wyglądu nagłówka na stronie wyboru */
+        .header {
+            transform: translateX(-22px);
+            margin-bottom: 34px;
+        }
+
+        .choice {
+            margin-top: 18px;
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                transform: translateX(-16px);
+            }
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="header">
-            <img src="https://pokarmzycia.pl/wp-content/uploads/2024/10/pokarmzycia-logo-head1.svg"
-                 alt="Logo firmy"
-                 class="company-logo">
-            <div>
-                <h1>REJESTRY PRODUKCYJNE</h1>
-                <div class="subtitle">Wybierz formularz</div>
-            </div>
-        </div>
+        <?!= renderHeader('REJESTRY PRODUKCYJNE', 'Wybierz formularz'); ?>
 
         <button class="choice" onclick="window.top.location.href='<?= appUrl ?>?page=cutting'">
             CIĘCIE
