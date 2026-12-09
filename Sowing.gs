@@ -23,8 +23,44 @@ function sowing_getHelperList(column, token) {
 // Rodzaje i pracownicy
 function sowing_getFormOptions(token) {
     login_requireSession(token);
+
     return {
-        types: sowing_getHelperList(3, token),    // C
+        assortments: [
+            ...new Set([
+                ...sowing_getHelperList(4, token),
+                ...sowing_getHelperList(5, token)
+            ])
+        ]
+    };
+}
+
+function sowing_getAssortmentInfo(assortment, token) {
+    login_requireSession(token);
+
+    assortment = String(assortment || '').trim();
+
+    if (!assortment) {
+        throw new Error('Wybierz asortyment.');
+    }
+
+    const fineAssortments = sowing_getHelperList(4, token);
+    const soakingAssortments = sowing_getHelperList(5, token);
+
+    let type = '';
+
+    if (fineAssortments.includes(assortment)) {
+        type = 'Drobny';
+    } else if (soakingAssortments.includes(assortment)) {
+        type = 'Moczenie';
+    } else {
+        throw new Error('Nieprawidłowy asortyment.');
+    }
+
+    const seedBatch = sowing_getSeedBatch(assortment, token);
+
+    return {
+        type: type,
+        seedBatch: seedBatch
     };
 }
 
@@ -173,10 +209,6 @@ function sowing_submitEntry(data, token) {
 
         const date = sowing_parseFormDate(data.date);
 
-        if (!data.type) {
-            throw new Error('Wybierz rodzaj.');
-        }
-
         if (!data.assortment) {
             throw new Error('Wybierz asortyment.');
         }
@@ -185,30 +217,30 @@ function sowing_submitEntry(data, token) {
             throw new Error('Wpisz partię nasion.');
         }
 
-        // Sprawdzenie rodzaju
-        const types = sowing_getHelperList(3, token);
+        // Automatyczne rozpoznanie rodzaju na podstawie asortymentu
+        const fineAssortments = sowing_getHelperList(4, token);
+        const soakingAssortments = sowing_getHelperList(5, token);
 
-        if (!types.includes(data.type)) {
-            throw new Error('Nieprawidłowy rodzaj.');
-        }
+        let type = '';
 
-        // Sprawdzenie asortymentu dla wybranego rodzaju
-        const assortments = sowing_getAssortments(data.type, token);
-
-        if (!assortments.includes(data.assortment)) {
-            throw new Error('Wybrany asortyment nie pasuje do rodzaju.');
+        if (fineAssortments.includes(data.assortment)) {
+            type = 'Drobny';
+        } else if (soakingAssortments.includes(data.assortment)) {
+            type = 'Moczenie';
+        } else {
+            throw new Error('Nieprawidłowy asortyment.');
         }
 
         // Partia produkcyjna
         let productionBatch = '';
 
-        if (data.type === 'Drobny') {
+        if (type === 'Drobny') {
             const iso = sowing_getISOWeekParts(date);
 
             productionBatch =
                 String(iso.week).padStart(2, '0') + '/' + iso.day;
 
-        } else if (data.type === 'Moczenie') {
+        } else if (type === 'Moczenie') {
             const week = Number(data.batchWeek);
             const day = Number(data.batchDay);
 
@@ -259,7 +291,7 @@ function sowing_submitEntry(data, token) {
 
         sheet.getRange(nextRow, 1, 1, 8).setValues([[
             date,
-            safeText(data.type),
+            safeText(type),
             safeText(data.assortment),
             safeText(seedBatch),
             safeText(productionBatch),
