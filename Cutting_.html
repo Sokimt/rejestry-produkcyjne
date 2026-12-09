@@ -59,6 +59,12 @@
 
             let batchRequestNumber = 0;
 
+            const loginToken = sessionStorage.getItem('loginToken');
+
+            if (!loginToken) {
+              window.location.href = '<?= appUrl ?>';
+            }
+
             dateInput.value = localToday;
 
             google.script.run
@@ -85,7 +91,7 @@
                 assortment.innerHTML =
                   '<option value="">Błąd pobierania asortymentów</option>';
               })
-              .cutting_getAssortments();
+              .cutting_getAssortments(loginToken);
 
             function loadBatches() {
               const requestNumber = ++batchRequestNumber;
@@ -149,7 +155,7 @@
 
                   showError(error);
                 })
-                .cutting_getBatches(assortment.value, cutDate);
+                .cutting_getBatches(assortment.value, cutDate, loginToken);
             }
 
             assortment.addEventListener('change', loadBatches);
@@ -222,7 +228,7 @@
                   button.disabled = false;
                   button.textContent = 'ZAPISZ DANE';
                 })
-                .cutting_submitEntry(data);
+                .cutting_submitEntry(data, loginToken);
             });
 
             function showError(error) {

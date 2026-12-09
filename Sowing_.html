@@ -162,6 +162,11 @@
               ).toISOString().slice(0, 10);
 
               dateInput.value = localToday;
+              const loginToken = sessionStorage.getItem('loginToken');
+
+              if (!loginToken) {
+                window.location.href = '<?= appUrl ?>';
+              }
 
               // Wypełnienie list tygodni i dni
               for (let i = 1; i <= 53; i++) {
@@ -185,7 +190,7 @@
                   fillSelect(worker, result.workers, 'Wybierz pracownika');
                 })
                 .withFailureHandler(showError)
-                .sowing_getFormOptions();
+                .sowing_getFormOptions(loginToken);
 
               function fillSelect(select, items, placeholder) {
                 select.innerHTML = '';
@@ -239,7 +244,7 @@
                     fillSelect(assortment, [], 'Błąd pobierania asortymentów');
                     showError(error);
                   })
-                  .sowing_getAssortments(type.value);
+                  .sowing_getAssortments(type.value, loginToken);
               });
 
               // Wybranie asortymentu – pobranie partii nasion
@@ -273,7 +278,7 @@
                       'Nie udało się pobrać partii. Wpisz ją ręcznie.';
                     showError(error);
                   })
-                  .sowing_getSeedBatch(assortment.value);
+                  .sowing_getSeedBatch(assortment.value, loginToken);
               });
 
               // Automatyczna lub ręczna partia produkcyjna
@@ -461,7 +466,7 @@
                     button.disabled = false;
                     button.textContent = 'ZAPISZ DANE';
                   })
-                  .sowing_submitEntry(data);
+                  .sowing_submitEntry(data, loginToken);
               });
     </script>
 </body>

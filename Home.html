@@ -119,13 +119,126 @@
     <div class="container">
         <?!= renderHeader('REJESTRY PRODUKCYJNE', 'Wybierz formularz'); ?>
 
-        <button class="choice" onclick="window.top.location.href='<?= appUrl ?>?page=cutting'">
-            CIĘCIE
-        </button>
+        <div id="loginPanel" style="display:none;">
+            <label for="loginPin">Wpisz swój PIN</label>
 
-        <button class="choice" onclick="window.top.location.href='<?= appUrl ?>?page=sowing'">
-            WYSIEW
-        </button>
+            <input type="password"
+                   id="loginPin"
+                   inputmode="numeric"
+                   autocomplete="off"
+                   maxlength="6"
+                   placeholder="PIN">
+
+            <button type="button" id="loginButton" onclick="loginSubmit()">
+                ZALOGUJ
+            </button>
+
+            <div id="loginStatus" class="status"></div>
+        </div>
+
+        <div id="loggedPanel" style="display:none;">
+            <div id="loggedEmployee"></div>
+
+            <button type="button" onclick="loginLogout()">
+                WYLOGUJ
+            </button>
+        </div>
+
+        <div id="appChoices" style="display:none;">
+            <button class="choice" onclick="window.top.location.href='<?= appUrl ?>?page=cutting'">
+                CIĘCIE
+            </button>
+
+            <button class="choice" onclick="window.top.location.href='<?= appUrl ?>?page=sowing'">
+                WYSIEW
+            </button>
+        </div>
+
     </div>
+
+    <script>
+            function loginSubmit() {
+              const pin = document.getElementById('loginPin').value.trim();
+              const status = document.getElementById('loginStatus');
+              const button = document.getElementById('loginButton');
+
+              if (!pin) {
+                status.textContent = 'Wpisz PIN.';
+                status.className = 'status error';
+                return;
+              }
+
+              button.disabled = true;
+              status.textContent = 'Sprawdzanie PIN-u...';
+
+              google.script.run
+                .withSuccessHandler(function(result) {
+                  sessionStorage.setItem('loginToken', result.token);
+                  showLoggedUser(result.employee);
+                  button.disabled = false;
+                  status.textContent = '';
+                })
+                .withFailureHandler(function(error) {
+                  status.textContent = error.message || 'Błąd logowania.';
+                  status.className = 'status error';
+                  button.disabled = false;
+                })
+                .login_verifyPin(pin);
+            }
+
+            function showLoggedUser(employee) {
+              document.getElementById('loginPanel').style.display = 'none';
+              document.getElementById('loggedPanel').style.display = 'block';
+              document.getElementById('appChoices').style.display = 'block';
+
+              document.getElementById('loggedEmployee').textContent =
+                'Zalogowano: ' + employee.fullName;
+            }
+
+            function loginLogout() {
+              const token = sessionStorage.getItem('loginToken');
+
+              google.script.run
+                .withSuccessHandler(function() {
+                  sessionStorage.removeItem('loginToken');
+
+                  document.getElementById('loggedPanel').style.display = 'none';
+                  document.getElementById('appChoices').style.display = 'none';
+                  document.getElementById('loginPanel').style.display = 'block';
+
+                  document.getElementById('loginPin').value = '';
+                  document.getElementById('loginStatus').textContent = '';
+                })
+                .withFailureHandler(function(error) {
+                  alert('Nie udało się wylogować: ' + error.message);
+                })
+                .login_logout(token);
+            }
+
+            window.addEventListener('load', function() {
+              const token = sessionStorage.getItem('loginToken');
+
+              if (!token) {
+                document.getElementById('loginPanel').style.display = 'block';
+                return;
+              }
+
+              google.script.run
+                .withSuccessHandler(function(employee) {
+                  if (employee) {
+                    showLoggedUser(employee);
+                  } else {
+                    sessionStorage.removeItem('loginToken');
+                    document.getElementById('loginPanel').style.display = 'block';
+                  }
+                })
+                .withFailureHandler(function() {
+                  sessionStorage.removeItem('loginToken');
+                  document.getElementById('loginPanel').style.display = 'block';
+                })
+                .login_getSession(token);
+            });
+    </script>
+
 </body>
 </html>
