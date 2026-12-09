@@ -138,10 +138,6 @@
 
         <div id="loggedPanel" style="display:none;">
             <div id="loggedEmployee"></div>
-
-            <button type="button" onclick="loginLogout()">
-                WYLOGUJ
-            </button>
         </div>
 
         <div id="appChoices" style="display:none;">
@@ -151,6 +147,10 @@
 
             <button class="choice" onclick="window.top.location.href='<?= appUrl ?>?page=sowing'">
                 WYSIEW
+            </button>
+
+            <button class="choice" type="button" onclick="loginLogout()">
+                WYLOGUJ
             </button>
         </div>
 
