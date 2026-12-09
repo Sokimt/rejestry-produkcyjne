@@ -133,7 +133,7 @@ function cutting_getBatches(assortment, cutDateText, token) {
 }
 
 function cutting_submitEntry(data, token) {
-    login_requireSession(token);
+    const employee = login_requireSession(token);
     const lock = LockService.getScriptLock();
     try {
         lock.waitLock(20000);
@@ -197,11 +197,12 @@ function cutting_submitEntry(data, token) {
 
         const nextRow = Math.max(2, sheet.getLastRow() + 1);
 
-        sheet.getRange(nextRow, 1, 1, 4).setValues([[
+        sheet.getRange(nextRow, 1, 1, 5).setValues([[
             date,
             safeText(data.assortment),
             safeText(data.batch),
-            weight
+            weight,
+            safeText(employee.fullName)
         ]]);
 
         return {

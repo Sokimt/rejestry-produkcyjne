@@ -25,7 +25,6 @@ function sowing_getFormOptions(token) {
     login_requireSession(token);
     return {
         types: sowing_getHelperList(3, token),    // C
-        workers: sowing_getHelperList(1, token)  // A
     };
 }
 
@@ -159,7 +158,7 @@ function sowing_parseNumber(value) {
 
 // Zapis danych
 function sowing_submitEntry(data, token) {
-    login_requireSession(token);
+    const employee = login_requireSession(token);
     const lock = LockService.getScriptLock();
     try {
         lock.waitLock(20000);
@@ -186,10 +185,6 @@ function sowing_submitEntry(data, token) {
             throw new Error('Wpisz partię nasion.');
         }
 
-        if (!data.worker) {
-            throw new Error('Wybierz pracownika.');
-        }
-
         // Sprawdzenie rodzaju
         const types = sowing_getHelperList(3, token);
 
@@ -202,13 +197,6 @@ function sowing_submitEntry(data, token) {
 
         if (!assortments.includes(data.assortment)) {
             throw new Error('Wybrany asortyment nie pasuje do rodzaju.');
-        }
-
-        // Sprawdzenie pracownika
-        const workers = sowing_getHelperList(1, token);
-
-        if (!workers.includes(data.worker)) {
-            throw new Error('Nieprawidłowy pracownik.');
         }
 
         // Partia produkcyjna
@@ -277,7 +265,7 @@ function sowing_submitEntry(data, token) {
             safeText(productionBatch),
             seedQuantity,
             trays,
-            safeText(data.worker)
+            safeText(employee.fullName)
         ]]);
 
         return {

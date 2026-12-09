@@ -119,11 +119,6 @@
                    placeholder="Wpisz ilość paletek"
                    required>
 
-            <label for="worker">8. Pracownik</label>
-            <select id="worker" required>
-                <option value="">Ładowanie listy...</option>
-            </select>
-
             <button type="submit" id="saveButton">
                 ZAPISZ DANE
             </button>
@@ -153,7 +148,6 @@
 
               const seedQuantity = document.getElementById('seedQuantity');
               const trays = document.getElementById('trays');
-              const worker = document.getElementById('worker');
 
               const today = new Date();
 
@@ -187,7 +181,6 @@
               google.script.run
                 .withSuccessHandler(function(result) {
                   fillSelect(type, result.types, 'Wybierz rodzaj');
-                  fillSelect(worker, result.workers, 'Wybierz pracownika');
                 })
                 .withFailureHandler(showError)
                 .sowing_getFormOptions(loginToken);
@@ -360,7 +353,6 @@
                   batchDay: batchDay.value,
                   seedQuantity: seedQuantity.value,
                   trays: trays.value,
-                  worker: worker.value
                 };
 
                 if (!data.date) {
@@ -410,12 +402,6 @@
                 if (!data.trays) {
                   showError('Wpisz ilość paletek.');
                   trays.focus();
-                  return;
-                }
-
-                if (!data.worker) {
-                  showError('Wybierz pracownika.');
-                  worker.focus();
                   return;
                 }
 
