@@ -25,12 +25,10 @@ function sowing_getFormOptions(token) {
     login_requireSession(token);
 
     return {
-        assortments: [
-            ...new Set([
-                ...sowing_getHelperList(4, token),
-                ...sowing_getHelperList(5, token)
-            ])
-        ]
+        assortments: [...new Set(
+            getAssortmentConfig()
+                .map(row => row.assortment)
+        )]
     };
 }
 
@@ -43,24 +41,20 @@ function sowing_getAssortmentInfo(assortment, token) {
         throw new Error('Wybierz asortyment.');
     }
 
-    const fineAssortments = sowing_getHelperList(4, token);
-    const soakingAssortments = sowing_getHelperList(5, token);
+    const item = getAssortmentConfig()
+        .find(row => row.assortment === assortment);
 
-    let type = '';
-
-    if (fineAssortments.includes(assortment)) {
-        type = 'Drobny';
-    } else if (soakingAssortments.includes(assortment)) {
-        type = 'Moczenie';
-    } else {
+    if (!item) {
         throw new Error('Nieprawidłowy asortyment.');
     }
 
-    const seedBatch = sowing_getSeedBatch(assortment, token);
+    if (!['Drobny', 'Moczenie'].includes(item.type)) {
+        throw new Error('Nieprawidłowy rodzaj asortymentu.');
+    }
 
     return {
-        type: type,
-        seedBatch: seedBatch
+        type: item.type,
+        seedBatch: item.seedBatch
     };
 }
 
@@ -98,34 +92,15 @@ function sowing_getAssortments(type, token) {
 // Pobieranie domyślnej partii nasion dla asortymentu
 function sowing_getSeedBatch(assortment, token) {
     login_requireSession(token);
+
+    assortment = String(assortment || '').trim();
+
     if (!assortment) return '';
 
-    const ss = getConfiguredSpreadsheet('WYSIEW');
-    const helper = ss.getSheetByName('Helper');
+    const item = getAssortmentConfig()
+        .find(row => row.assortment === assortment);
 
-    if (!helper) {
-        throw new Error('Nie znaleziono arkusza Helper.');
-    }
-
-    const lastRow = helper.getLastRow();
-    if (lastRow < 2) return '';
-
-    const values = helper.getRange(2, 7, lastRow - 1, 2)
-        .getDisplayValues();
-
-    for (const row of values) {
-        const helperAssortment = String(row[0] || '').trim();
-        const seedBatch = String(row[1] || '').trim();
-
-        if (
-            helperAssortment === assortment.trim() &&
-            seedBatch
-        ) {
-            return seedBatch;
-        }
-    }
-
-    return '';
+    return item ? item.seedBatch : '';
 }
 
 // Parsowanie daty z formularza

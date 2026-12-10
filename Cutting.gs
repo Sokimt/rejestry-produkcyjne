@@ -1,16 +1,9 @@
 function cutting_getAssortments(token) {
     login_requireSession(token);
-    const ss = getConfiguredSpreadsheet('CIECIE');
-    const helper = ss.getSheetByName('Helper');
-
-    if (!helper) throw new Error('Nie znaleziono arkusza Helper.');
 
     return [...new Set(
-        helper.getRange('A2:A' + helper.getMaxRows())
-            .getDisplayValues()
-            .flat()
-            .map(v => v.trim())
-            .filter(Boolean)
+        getAssortmentConfig()
+            .map(row => row.assortment)
     )];
 }
 
