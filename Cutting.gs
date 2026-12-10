@@ -190,11 +190,12 @@ function cutting_submitEntry(data, token) {
 
         const nextRow = Math.max(2, sheet.getLastRow() + 1);
 
-        sheet.getRange(nextRow, 1, 1, 5).setValues([[
+        sheet.getRange(nextRow, 1, 1, 6).setValues([[
             date,
             safeText(data.assortment),
             "'" + data.batch,
             weight,
+            new Date(),
             safeText(employee.fullName)
         ]]);
 

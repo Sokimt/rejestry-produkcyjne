@@ -1,470 +1,241 @@
-<!DOCTYPE html >
-    <html>
-    <head>
-    <base target="_top" >
+/**
+ * BACKEND – REJESTR UTYLIZACJI
+ * Listy pobierane z zakładki "Utylizacja"
+ * w głównym arkuszu konfiguracji.
+ *
+ * Dane zapisywane do zakładki "Dane"
+ * w osobnym pliku wskazanym w Konfiguracja!B4.
+ */
 
-        <?!= include('SharedStyles'); ?>
+const DISPOSAL_CONFIG_SHEET = 'Utylizacja';
+const DISPOSAL_DATA_SHEET = 'Dane';
+const DISPOSAL_CUSTOM_VALUE = '__CUSTOM__';
 
-            <style>
-    .batch - row {
-    display: flex;
-    align - items: center;
-    gap: 12px;
-}
 
-    .batch - row select {
-    flex: 1;
-    min - width: 0;
-}
+/**
+ * Pobiera listy do formularza.
+ */
+function disposal_getFormOptions(token) {
+    login_requireSession(token);
 
-    .slash {
-    font - size: 30px;
-    font - weight: bold;
-}
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(DISPOSAL_CONFIG_SHEET);
 
-    .back - link {
-    display: inline - block;
-    margin - bottom: 18px;
-    color: #16834a;
-    font - size: 15px;
-    font - weight: bold;
-    text - decoration: none;
-}
-
-    .back - link:hover {
-    text - decoration: underline;
-}
-
-    .conditional - field {
-    display: none;
-}
-
-@media(max - width: 480px) {
-      .header {
-        transform: translateX(-25px);
+    if (!sheet) {
+        throw new Error('Nie znaleziono zakładki "Utylizacja" w pliku konfiguracji.');
     }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+        throw new Error('Brak danych w zakładce "Utylizacja".');
+    }
+
+    const values = sheet.getRange(2, 1, lastRow - 1, 4)
+        .getDisplayValues();
+
+    const getColumn = index => [...new Set(
+        values
+            .map(row => String(row[index] || '').trim())
+            .filter(Boolean)
+    )];
+
+    const reasons = getColumn(2);
+
+    if (!reasons.includes('Inny')) {
+        reasons.push('Inny');
+    }
+
+    return {
+        assortments: getColumn(0),
+        locations: getColumn(1),
+        reasons: reasons,
+        gramatures: getColumn(3)
+    };
 }
-</style>
-    </head>
 
-    < body >
-    <div class="container" >
-        <a href="<?= appUrl ?>" class="back-arrow" title = "Wróć do wyboru" >🠈</a>
 
-            <?!= renderHeader('REJESTR UTYLIZACJI', 'Wprowadzanie danych utylizacji'); ?>
+/**
+ * Zapisuje zgłoszenie utylizacji.
+ */
+function disposal_submitEntry(data, token) {
+    const employee = login_requireSession(token);
 
-                <form id="entryForm" >
+    if (!data || typeof data !== 'object') {
+        throw new Error('Nie otrzymano danych formularza.');
+    }
 
-                    <label for= "date" > <span class= "field-number" > </span> Data utylizacji</label >
-                        <input type= "date" id = "date" required >
+    const options = disposal_getFormOptions(token);
 
-                            <label for= "assortment" > <span class= "field-number" > </span> Asortyment</label >
-                                <select id= "assortment" required disabled >
-                                    <option value="" > Ładowanie asortymentów...</option>
-                                        </select>
+    const dateText = String(data.date || '').trim();
+    const assortment = String(data.assortment || '').trim();
+    const week = Number(data.week);
+    const day = Number(data.day);
+    const location = String(data.location || '').trim();
+    const reason = String(data.reason || '').trim();
+    const customReason = String(data.customReason || '').trim();
 
-                                        < label > <span class="field-number" > </span> Partia produkcyjna</label >
-                                            <div class="batch-row" >
-                                                <select id="batchWeek" required >
-                                                    <option value="" > Tydzień </option>
-                                                        </select>
+    // Data
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) {
+        throw new Error('Wybierz prawidłową datę utylizacji.');
+    }
 
-                                                        < span class="slash" > /</span >
+    const dateParts = dateText.split('-').map(Number);
+    const disposalDate = new Date(
+        dateParts[0],
+        dateParts[1] - 1,
+        dateParts[2]
+    );
 
-                                                            <select id="batchDay" required >
-                                                                <option value="" > Dzień </option>
-                                                                    </select>
-                                                                    </div>
+    if (
+        disposalDate.getFullYear() !== dateParts[0] ||
+        disposalDate.getMonth() !== dateParts[1] - 1 ||
+        disposalDate.getDate() !== dateParts[2]
+    ) {
+        throw new Error('Podana data utylizacji jest nieprawidłowa.');
+    }
 
-                                                                    < div class="hint" >
-                                                                        Wybierz numer tygodnia i dzień tygodnia, np. 01 / 1.
-                                                                            </div>
+    // Asortyment
+    if (!options.assortments.includes(assortment)) {
+        throw new Error('Wybierz asortyment z dostępnej listy.');
+    }
 
-                                                                            < label for= "location" > <span class= "field-number" > </span> Miejsce utylizacji</label >
-                                                                                <select id= "location" required disabled >
-                                                                                    <option value="" > Ładowanie miejsc...</option>
-                                                                                        </select>
+    // Partia
+    if (!Number.isInteger(week) || week < 1 || week > 53) {
+        throw new Error('Wybierz tydzień partii od 01 do 53.');
+    }
 
-                                                                                        < div id = "palletFields" class="conditional-field" >
-                                                                                            <label for= "palletCount" > <span class= "field-number" > </span> Ilość paletek</label >
-                                                                                                <input
-          type= "number"
-          id = "palletCount"
-min = "1"
-step = "1"
-placeholder = "Wpisz ilość paletek"
-    >
-    </div>
+    if (!Number.isInteger(day) || day < 1 || day > 7) {
+        throw new Error('Wybierz dzień partii od 1 do 7.');
+    }
 
-    < div id = "massFields" class="conditional-field" >
-        <label for= "massKg" > <span class= "field-number" > </span> Masa utylizowanego towaru (kg)</label >
-            <input
-          type= "number"
-          id = "massKg"
-min = "0.01"
-step = "any"
-inputmode = "decimal"
-placeholder = "Wpisz masę w kg"
-    >
-    </div>
+    const batch = String(week).padStart(2, '0') + '/' + day;
 
-    < div id = "packageFields" class="conditional-field" >
-        <label for= "gramature" > <span class= "field-number" > </span> Gramatura opakowania</label >
-            <select id= "gramature" >
-            <option value= "" > Wybierz gramaturę </option>
-                </select>
+    // Miejsce utylizacji
+    if (!options.locations.includes(location)) {
+        throw new Error('Wybierz prawidłowe miejsce utylizacji.');
+    }
 
-                < div id = "customGramatureField" class="conditional-field" >
-                    <label for= "customGramature" > Własna gramatura(g) </label>
-                        < input
-            type = "text"
-            id = "customGramature"
-placeholder = "Wpisz gramaturę"
-    >
-    </div>
+    // Powód
+    if (!options.reasons.includes(reason)) {
+        throw new Error('Wybierz powód utylizacji z dostępnej listy.');
+    }
 
-    < label for= "packageCount" > <span class= "field-number" > </span> Liczba utylizowanych opakowań</label >
-        <input
-          type= "number"
-          id = "packageCount"
-min = "1"
-step = "1"
-placeholder = "Wpisz liczbę opakowań"
-    >
-    </div>
+    let finalReason = reason;
 
-    < label for= "reason" > <span class= "field-number" > </span> Powód utylizacji</label >
-        <select id= "reason" required disabled >
-            <option value="" > Ładowanie powodów...</option>
-                </select>
+    if (reason === 'Inny') {
+        if (!customReason) {
+            throw new Error('Wpisz własny powód utylizacji.');
+        }
+        finalReason = customReason;
+    }
 
-                < div id = "customReasonField" class="conditional-field" >
-                    <label for= "customReason" > Własny powód utylizacji </label>
-                        < input
-          type = "text"
-id = "customReason"
-placeholder = "Wpisz powód utylizacji"
-    >
-    </div>
+    // Pola zależne od miejsca utylizacji
+    let palletCount = '';
+    let massKg = '';
+    let gramature = '';
+    let packageCount = '';
 
-    < button type = "submit" id = "saveButton" >
-        ZAPISZ DANE
-            </button>
+    if (location === 'Produkcja (utylizacja paletek)') {
+        palletCount = disposal_positiveInteger(data.palletCount, 'Liczba paletek');
+    } else if (location === 'Chłodnia (utylizacja ściętych liści)') {
+        massKg = disposal_positiveNumber(data.massKg, 'Masa utylizowanego towaru');
+    } else if (location === 'Chłodnia (utylizacja gotowych opakowań)') {
+        const selectedGramature = String(data.gramature || '').trim();
+        const customGramature = String(data.customGramature || '').trim();
 
-            </form>
-
-            < div id = "status" role = "status" aria - live="polite" > </div>
-                </div>
-
-                <script>
-const form = document.getElementById('entryForm');
-const button = document.getElementById('saveButton');
-const status = document.getElementById('status');
-
-const dateInput = document.getElementById('date');
-const assortment = document.getElementById('assortment');
-const locationSelect = document.getElementById('location');
-const reason = document.getElementById('reason');
-
-const batchWeek = document.getElementById('batchWeek');
-const batchDay = document.getElementById('batchDay');
-
-const palletFields = document.getElementById('palletFields');
-const massFields = document.getElementById('massFields');
-const packageFields = document.getElementById('packageFields');
-
-const palletCount = document.getElementById('palletCount');
-const massKg = document.getElementById('massKg');
-const gramature = document.getElementById('gramature');
-const packageCount = document.getElementById('packageCount');
-
-const customGramatureField = document.getElementById('customGramatureField');
-const customGramature = document.getElementById('customGramature');
-
-const customReasonField = document.getElementById('customReasonField');
-const customReason = document.getElementById('customReason');
-
-const CUSTOM_VALUE = '__CUSTOM__';
-
-function updateFieldNumbers() {
-    let number = 0;
-
-    document.querySelectorAll(
-        '#entryForm label .field-number'
-    ).forEach(function (span) {
-        const field = span.closest('.conditional-field');
-
-        if (field && getComputedStyle(field).display === 'none') {
-            span.textContent = '';
-            return;
+        if (selectedGramature === DISPOSAL_CUSTOM_VALUE) {
+            if (!customGramature) {
+                throw new Error('Wpisz własną gramaturę opakowania.');
+            }
+            gramature = customGramature;
+        } else {
+            if (!options.gramatures.includes(selectedGramature)) {
+                throw new Error('Wybierz gramaturę z dostępnej listy lub wpisz własną.');
+            }
+            gramature = selectedGramature;
         }
 
-        number++;
-        span.textContent = number + '.';
-    });
-}
-
-updateFieldNumbers();
-
-const today = new Date();
-const localToday = new Date(
-    today.getTime() - today.getTimezoneOffset() * 60000
-).toISOString().slice(0, 10);
-
-dateInput.value = localToday;
-
-const loginToken = sessionStorage.getItem('loginToken');
-
-if (!loginToken) {
-    window.location.href = '<?= appUrl ?>';
-}
-
-// Lista tygodni 01–53
-for (let i = 1; i <= 53; i++) {
-    const option = document.createElement('option');
-    option.value = i;
-    option.textContent = String(i).padStart(2, '0');
-    batchWeek.appendChild(option);
-}
-
-// Lista dni 1–7
-for (let i = 1; i <= 7; i++) {
-    const option = document.createElement('option');
-    option.value = i;
-    option.textContent = i;
-    batchDay.appendChild(option);
-}
-
-function fillSelect(select, items, placeholder) {
-    select.innerHTML = '';
-
-    const first = document.createElement('option');
-    first.value = '';
-    first.textContent = placeholder;
-    select.appendChild(first);
-
-    (items || []).forEach(function (item) {
-        const option = document.createElement('option');
-        option.value = item;
-        option.textContent = item;
-        select.appendChild(option);
-    });
-}
-
-function showError(error) {
-    let message = 'Wystąpił błąd.';
-
-    if (typeof error === 'string') {
-        message = error;
-    } else if (error && error.message) {
-        message = error.message;
-    }
-
-    status.textContent = message;
-    status.className = 'error';
-}
-
-// Pobieranie list z konfiguracji
-google.script.run
-    .withSuccessHandler(function (result) {
-        fillSelect(
-            assortment,
-            result.assortments,
-            'Wybierz asortyment'
+        packageCount = disposal_positiveInteger(
+            data.packageCount,
+            'Liczba utylizowanych opakowań'
         );
-
-        fillSelect(
-            locationSelect,
-            result.locations,
-            'Wybierz miejsce utylizacji'
-        );
-
-        fillSelect(
-            reason,
-            result.reasons,
-            'Wybierz powód utylizacji'
-        );
-
-        fillSelect(
-            gramature,
-            result.gramatures,
-            'Wybierz gramaturę'
-        );
-
-        const customOption = document.createElement('option');
-        customOption.value = CUSTOM_VALUE;
-        customOption.textContent = 'Inna gramatura – wpisz własną';
-        gramature.appendChild(customOption);
-
-        assortment.disabled = false;
-        locationSelect.disabled = false;
-        reason.disabled = false;
-    })
-    .withFailureHandler(showError)
-    .disposal_getFormOptions(loginToken);
-
-// Pola zależne od miejsca utylizacji
-locationSelect.addEventListener('change', function () {
-    palletFields.style.display = 'none';
-    massFields.style.display = 'none';
-    packageFields.style.display = 'none';
-
-    palletCount.required = false;
-    massKg.required = false;
-    gramature.required = false;
-    packageCount.required = false;
-    customGramature.required = false;
-
-    if (locationSelect.value === 'Produkcja (utylizacja paletek)') {
-        palletFields.style.display = 'block';
-        palletCount.required = true;
+    } else {
+        throw new Error('Nieobsługiwane miejsce utylizacji.');
     }
 
-    if (locationSelect.value === 'Chłodnia (utylizacja ściętych liści)') {
-        massFields.style.display = 'block';
-        massKg.required = true;
+    // Pracownik
+    const employeeName = String(
+        employee && employee.fullName ? employee.fullName : ''
+    ).trim();
+
+    if (!employeeName) {
+        throw new Error('Nie udało się ustalić zalogowanego pracownika. Zaloguj się ponownie.');
     }
 
-    if (locationSelect.value === 'Chłodnia (utylizacja gotowych opakowań)') {
-        packageFields.style.display = 'block';
-        gramature.required = true;
-        packageCount.required = true;
+    // Otwieranie docelowego arkusza
+    const targetSpreadsheet = getConfiguredSpreadsheet('UTYLIZACJA');
+    const targetSheet = targetSpreadsheet.getSheetByName(DISPOSAL_DATA_SHEET);
+
+    if (!targetSheet) {
+        throw new Error('W pliku Utylizacji nie znaleziono zakładki "Dane".');
     }
 
-    gramature.value = '';
-    customGramature.value = '';
-    customGramatureField.style.display = 'none';
+    const row = [
+        disposalDate,
+        safeText(assortment),
+        "'" + batch,
+        safeText(location),
+        safeText(finalReason),
+        palletCount,
+        massKg,
+        safeText(gramature),
+        packageCount,
+        new Date(),
+        safeText(employeeName)
+    ];
 
-    updateFieldNumbers();
-});
+    // Zabezpieczenie przed równoczesnym dopisywaniem wpisów
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
 
-// Własna gramatura
-gramature.addEventListener('change', function () {
-    const isCustom = gramature.value === CUSTOM_VALUE;
-
-    customGramatureField.style.display = isCustom ? 'block' : 'none';
-    customGramature.required = isCustom;
-
-    if (!isCustom) {
-        customGramature.value = '';
+    try {
+        const nextRow = Math.max(targetSheet.getLastRow() + 1, 2);
+        targetSheet.getRange(nextRow, 1, 1, row.length).setValues([row]);
+    } finally {
+        lock.releaseLock();
     }
 
-    updateFieldNumbers();
-});
-
-// Własny powód
-reason.addEventListener('change', function () {
-    const isCustom = reason.value === 'Inny';
-
-    customReasonField.style.display = isCustom ? 'block' : 'none';
-    customReason.required = isCustom;
-
-    if (!isCustom) {
-        customReason.value = '';
-    }
-});
-
-// Zapis formularza
-form.addEventListener('submit', function (e) {
-    e.preventDefault();
-
-    const data = {
-        date: dateInput.value,
-        assortment: assortment.value,
-        week: batchWeek.value,
-        day: batchDay.value,
-        location: locationSelect.value,
-        reason: reason.value,
-        customReason: customReason.value.trim(),
-
-        palletCount: palletCount.value,
-        massKg: massKg.value,
-
-        gramature: gramature.value,
-        customGramature: customGramature.value.trim(),
-
-        packageCount: packageCount.value
+    return {
+        success: true,
+        message: 'Zapisano zgłoszenie utylizacji.'
     };
+}
 
-    if (!data.date) {
-        showError('Wybierz datę utylizacji.');
-        dateInput.focus();
-        return;
+
+/**
+ * Waliduje dodatnią liczbę całkowitą.
+ */
+function disposal_positiveInteger(value, fieldName) {
+    const number = Number(value);
+
+    if (!Number.isInteger(number) || number <= 0) {
+        throw new Error('Pole "' + fieldName + '" musi być dodatnią liczbą całkowitą.');
     }
 
-    if (!data.assortment) {
-        showError('Wybierz asortyment.');
-        assortment.focus();
-        return;
+    return number;
+}
+
+
+/**
+ * Waliduje dodatnią liczbę, dopuszcza przecinek dziesiętny.
+ */
+function disposal_positiveNumber(value, fieldName) {
+    const number = Number(String(value || '').replace(',', '.'));
+
+    if (!Number.isFinite(number) || number <= 0) {
+        throw new Error('Pole "' + fieldName + '" musi być większe od zera.');
     }
 
-    if (!data.week) {
-        showError('Wybierz tydzień partii produkcyjnej.');
-        batchWeek.focus();
-        return;
-    }
-
-    if (!data.day) {
-        showError('Wybierz dzień partii produkcyjnej.');
-        batchDay.focus();
-        return;
-    }
-
-    if (!data.location) {
-        showError('Wybierz miejsce utylizacji.');
-        locationSelect.focus();
-        return;
-    }
-
-    if (!data.reason) {
-        showError('Wybierz powód utylizacji.');
-        reason.focus();
-        return;
-    }
-
-    if (data.reason === 'Inny' && !data.customReason) {
-        showError('Wpisz własny powód utylizacji.');
-        customReason.focus();
-        return;
-    }
-
-    button.disabled = true;
-    button.textContent = 'ZAPISYWANIE...';
-
-    status.textContent = '';
-    status.className = '';
-
-    google.script.run
-        .withSuccessHandler(function (result) {
-            status.textContent = result.message;
-            status.className = 'success';
-
-            form.reset();
-            dateInput.value = localToday;
-
-            palletFields.style.display = 'none';
-            massFields.style.display = 'none';
-            packageFields.style.display = 'none';
-
-            customReasonField.style.display = 'none';
-            customGramatureField.style.display = 'none';
-
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
-
-            button.disabled = false;
-            button.textContent = 'ZAPISZ DANE';
-        })
-        .withFailureHandler(function (error) {
-            showError(error);
-
-            button.disabled = false;
-            button.textContent = 'ZAPISZ DANE';
-        })
-        .disposal_submitEntry(data, loginToken);
-});
-</script>
-    </body>
-    </html>
+    return number;
+}

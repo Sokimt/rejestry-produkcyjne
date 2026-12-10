@@ -264,7 +264,7 @@ function sowing_submitEntry(data, token) {
 
         const nextRow = Math.max(2, sheet.getLastRow() + 1);
 
-        sheet.getRange(nextRow, 1, 1, 8).setValues([[
+        sheet.getRange(nextRow, 1, 1, 9).setValues([[
             date,
             safeText(type),
             safeText(data.assortment),
@@ -272,6 +272,7 @@ function sowing_submitEntry(data, token) {
             "'" + productionBatch,
             seedQuantity,
             trays,
+            new Date(),
             safeText(employee.fullName)
         ]]);
 
