@@ -269,7 +269,7 @@ function sowing_submitEntry(data, token) {
             safeText(type),
             safeText(data.assortment),
             safeText(seedBatch),
-            safeText(productionBatch),
+            "'" + productionBatch,
             seedQuantity,
             trays,
             safeText(employee.fullName)

@@ -1,10 +1,11 @@
 /**
  * GŁÓWNY PLIK APLIKACJI
  * Projekt Apps Script powinien być przypisany do arkusza konfiguracji.
- * W zakładce "Konfiguracja" zakres A1:B3:
+ * W zakładce "Konfiguracja" zakres A1:B4:
  * A1 = CIECIE,            B1 = link do arkusza Cięcia
  * A2 = WYSIEW,            B2 = link do arkusza bieżącego roku
  * A3 = WYSIEW_POPRZEDNI,  B3 = link do arkusza poprzedniego roku
+ * A4 = UTYLIZACJA,        B4 = link do arkusza Utylizacji
  */
 
 function doGet(e) {
@@ -15,7 +16,8 @@ function doGet(e) {
     const pages = {
         home: { file: 'Home', title: 'Rejestry produkcyjne' },
         cutting: { file: 'Cutting_', title: 'Rejestr cięcia' },
-        sowing: { file: 'Sowing_', title: 'Rejestr wysiewu' }
+        sowing: { file: 'Sowing_', title: 'Rejestr wysiewu' },
+        disposal: { file: 'Utylizacja_', title: 'Rejestr utylizacji' }
     };
 
     const selected = pages[page] || pages.home;
@@ -39,11 +41,11 @@ function getConfigurationValue(key) {
         throw new Error('Nie znaleziono zakładki "Konfiguracja".');
     }
 
-    const rows = configSheet.getRange('A1:B3').getDisplayValues();
+    const rows = configSheet.getRange('A1:B4').getDisplayValues();
     const row = rows.find(r => String(r[0] || '').trim() === key);
 
     if (!row || !String(row[1] || '').trim()) {
-        throw new Error('Brak linku dla pozycji ' + key + ' w zakładce Konfiguracja (A1:B3).');
+        throw new Error('Brak linku dla pozycji ' + key + ' w zakładce Konfiguracja (A1:B4).');
     }
 
     return String(row[1]).trim();

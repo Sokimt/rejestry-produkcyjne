@@ -193,7 +193,7 @@ function cutting_submitEntry(data, token) {
         sheet.getRange(nextRow, 1, 1, 5).setValues([[
             date,
             safeText(data.assortment),
-            safeText(data.batch),
+            "'" + data.batch,
             weight,
             safeText(employee.fullName)
         ]]);
