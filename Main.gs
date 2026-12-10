@@ -17,7 +17,7 @@ function doGet(e) {
         home: { file: 'Home', title: 'Rejestry produkcyjne' },
         cutting: { file: 'Cutting_', title: 'Rejestr cięcia' },
         sowing: { file: 'Sowing_', title: 'Rejestr wysiewu' },
-        disposal: { file: 'Utylizacja_', title: 'Rejestr utylizacji' }
+        disposal: { file: 'Disposal_', title: 'Rejestr utylizacji' }
     };
 
     const selected = pages[page] || pages.home;
