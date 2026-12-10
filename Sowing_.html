@@ -53,16 +53,16 @@
 
         <form id="entryForm">
 
-            <label for="date">1. Data wysiewu</label>
+            <label for="date"><span class="field-number"></span> Data wysiewu</label>
             <input type="date" id="date" required>
 
-            <label for="assortment">2. Asortyment</label>
+            <label for="assortment"><span class="field-number"></span> Asortyment</label>
             <select id="assortment" required disabled>
                 <option value="">Najpierw wybierz rodzaj</option>
             </select>
 
             <div id="assortmentDetails" style="display:none;">
-                <label for="seedBatch">3. Partia nasion</label>
+                <label for="seedBatch"><span class="field-number"></span> Partia nasion</label>
                 <input type="text"
                        id="seedBatch"
                        placeholder="Wpisz partię nasion"
@@ -71,7 +71,7 @@
                     Po wybraniu asortymentu pojawi się przypisana partia nasion. Możesz ją zmienić.
                 </div>
 
-                <label>4. Partia produkcyjna</label>
+                <label><span class="field-number"></span> Partia produkcyjna</label>
 
                 <div id="automaticBatch">
                     <input type="text" id="autoBatch" readonly>
@@ -99,7 +99,7 @@
                 </div>
             </div>
 
-            <label for="seedQuantity">5. Ilość nasion (kg)</label>
+            <label for="seedQuantity"><span class="field-number"></span> Ilość nasion (kg)</label>
             <input type="number"
                    id="seedQuantity"
                    inputmode="decimal"
@@ -108,7 +108,7 @@
                    placeholder="Wpisz ilość nasion (kg)"
                    required>
 
-            <label for="trays">6. Ilość paletek</label>
+            <label for="trays"><span class="field-number"></span> Ilość paletek</label>
             <input type="number"
                    id="trays"
                    min="1"
@@ -148,6 +148,29 @@
 
               const seedQuantity = document.getElementById('seedQuantity');
               const trays = document.getElementById('trays');
+
+              function updateFieldNumbers() {
+                let number = 0;
+
+                document.querySelectorAll(
+                  '#entryForm label .field-number'
+                ).forEach(function(span) {
+                  const field = span.closest('#assortmentDetails');
+
+                  if (
+                    field &&
+                    getComputedStyle(field).display === 'none'
+                  ) {
+                    span.textContent = '';
+                    return;
+                  }
+
+                  number++;
+                  span.textContent = number + '.';
+                });
+              }
+
+updateFieldNumbers();
 
               const today = new Date();
 
@@ -248,6 +271,7 @@
                     }
 
                     updateBatchMode();
+                    updateFieldNumbers();
                   })
                   .withFailureHandler(function(error) {
                     seedHint.textContent = '';
@@ -273,6 +297,8 @@
                   manualBatch.style.display = 'none';
                   autoBatch.value = '';
                 }
+
+                updateFieldNumbers();
               }
 
               // Wyliczanie numeru tygodnia ISO i dnia
@@ -414,6 +440,7 @@
 
                     autoBatch.value = '';
                     updateBatchMode();
+                    updateFieldNumbers();
 
                     button.disabled = false;
                     button.textContent = 'ZAPISZ DANE';
