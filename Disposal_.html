@@ -112,8 +112,11 @@
 
                 <div id="customGramatureField" class="conditional-field">
                     <label for="customGramature">Własna gramatura (g)</label>
-                    <input type="text"
+                    <input type="number"
                            id="customGramature"
+                           min="0.01"
+                           step="any"
+                           inputmode="decimal"
                            placeholder="Wpisz gramaturę">
                 </div>
 

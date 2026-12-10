@@ -145,10 +145,12 @@ function disposal_submitEntry(data, token) {
         const customGramature = String(data.customGramature || '').trim();
 
         if (selectedGramature === DISPOSAL_CUSTOM_VALUE) {
-            if (!customGramature) {
-                throw new Error('Wpisz własną gramaturę opakowania.');
-            }
-            gramature = customGramature;
+            const customNumber = disposal_positiveNumber(
+                customGramature,
+                'Własna gramatura'
+            );
+
+            gramature = customNumber;
         } else {
             if (!options.gramatures.includes(selectedGramature)) {
                 throw new Error('Wybierz gramaturę z dostępnej listy lub wpisz własną.');
