@@ -8,12 +8,6 @@
 const safeText = value =>
     /^[=+\-@]/.test(value) ? "'" + value : value;
 
-const MONTH_NAMES = [
-    'Styczeń', 'Luty', 'Marzec', 'Kwiecień',
-    'Maj', 'Czerwiec', 'Lipiec', 'Sierpień',
-    'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
-];
-
 function getAssortmentConfig() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName('Asortymenty');

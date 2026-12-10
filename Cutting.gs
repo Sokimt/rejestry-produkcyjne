@@ -161,11 +161,10 @@ function cutting_submitEntry(data, token) {
             throw new Error('Nieprawidłowa data.');
         }
 
-        const monthName = MONTH_NAMES[month - 1];
-        const sheet = ss.getSheetByName(monthName);
+        const sheet = ss.getSheetByName('Dane');
 
         if (!sheet) {
-            throw new Error('Nie znaleziono zakładki: ' + monthName);
+            throw new Error('Nie znaleziono zakładki: Dane');
         }
 
         const assortments = cutting_getAssortments(token);

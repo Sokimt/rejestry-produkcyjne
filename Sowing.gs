@@ -1,25 +1,3 @@
-// Pobieranie listy z wybranej kolumny Helpera
-function sowing_getHelperList(column, token) {
-    login_requireSession(token);
-    const ss = getConfiguredSpreadsheet('WYSIEW');
-    const helper = ss.getSheetByName('Helper');
-
-    if (!helper) {
-        throw new Error('Nie znaleziono arkusza Helper.');
-    }
-
-    const lastRow = helper.getLastRow();
-    if (lastRow < 2) return [];
-
-    return [...new Set(
-        helper.getRange(2, column, lastRow - 1, 1)
-            .getDisplayValues()
-            .flat()
-            .map(value => value.trim())
-            .filter(Boolean)
-    )];
-}
-
 // Rodzaje i pracownicy
 function sowing_getFormOptions(token) {
     login_requireSession(token);
@@ -61,32 +39,24 @@ function sowing_getAssortmentInfo(assortment, token) {
 // Asortymenty zależne od rodzaju
 function sowing_getAssortments(type, token) {
     login_requireSession(token);
+
     if (!type) return [];
 
-    const ss = getConfiguredSpreadsheet('WYSIEW');
-    const helper = ss.getSheetByName('Helper');
+    const config = getAssortmentConfig();
 
-    if (!helper) {
-        throw new Error('Nie znaleziono arkusza Helper.');
-    }
-
-    const types = sowing_getHelperList(3, token);
+    const types = [...new Set(
+        config.map(row => row.type)
+    )];
 
     if (!types.includes(type)) {
         throw new Error('Nieprawidłowy rodzaj.');
     }
 
-    let column;
-
-    if (type === 'Drobny') {
-        column = 4; // D
-    } else if (type === 'Moczenie') {
-        column = 5; // E
-    } else {
-        throw new Error('Nieobsługiwany rodzaj.');
-    }
-
-    return sowing_getHelperList(column, token);
+    return [...new Set(
+        config
+            .filter(row => row.type === type)
+            .map(row => row.assortment)
+    )];
 }
 
 // Pobieranie domyślnej partii nasion dla asortymentu
@@ -193,17 +163,21 @@ function sowing_submitEntry(data, token) {
         }
 
         // Automatyczne rozpoznanie rodzaju na podstawie asortymentu
-        const fineAssortments = sowing_getHelperList(4, token);
-        const soakingAssortments = sowing_getHelperList(5, token);
+        // Automatyczne rozpoznanie rodzaju na podstawie konfiguracji asortymentów
+        const assortmentConfig = getAssortmentConfig();
 
-        let type = '';
+        const assortmentItem = assortmentConfig.find(
+            row => row.assortment === String(data.assortment || '').trim()
+        );
 
-        if (fineAssortments.includes(data.assortment)) {
-            type = 'Drobny';
-        } else if (soakingAssortments.includes(data.assortment)) {
-            type = 'Moczenie';
-        } else {
+        if (!assortmentItem) {
             throw new Error('Nieprawidłowy asortyment.');
+        }
+
+        const type = assortmentItem.type;
+
+        if (!['Drobny', 'Moczenie'].includes(type)) {
+            throw new Error('Nieprawidłowy rodzaj asortymentu.');
         }
 
         // Partia produkcyjna
@@ -255,11 +229,10 @@ function sowing_submitEntry(data, token) {
             throw new Error('Ilość paletek musi być dodatnią liczbą całkowitą.');
         }
 
-        const monthName = MONTH_NAMES[date.getMonth()];
-        const sheet = ss.getSheetByName(monthName);
+        const sheet = ss.getSheetByName('Dane');
 
         if (!sheet) {
-            throw new Error('Nie znaleziono zakładki: ' + monthName);
+            throw new Error('Nie znaleziono zakładki: Dane');
         }
 
         const nextRow = Math.max(2, sheet.getLastRow() + 1);
