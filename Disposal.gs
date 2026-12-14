@@ -183,6 +183,8 @@ function disposal_submitEntry(data, token) {
         throw new Error('W pliku Utylizacji nie znaleziono zakładki "Dane".');
     }
 
+    const addedAt = new Date();
+
     const row = [
         disposalDate,
         safeText(assortment),
@@ -193,9 +195,10 @@ function disposal_submitEntry(data, token) {
         massKg,
         safeText(gramature),
         packageCount,
-        new Date(),
+        addedAt,
         safeText(employeeName)
     ];
+
 
     // Zabezpieczenie przed równoczesnym dopisywaniem wpisów
     const lock = LockService.getScriptLock();
@@ -203,10 +206,70 @@ function disposal_submitEntry(data, token) {
 
     try {
         const nextRow = Math.max(targetSheet.getLastRow() + 1, 2);
-        targetSheet.getRange(nextRow, 1, 1, row.length).setValues([row]);
+
+        const savedRange = targetSheet.getRange(
+            nextRow,
+            1,
+            1,
+            row.length
+        );
+
+        // 1. Zapis danych
+        savedRange.setValues([row]);
+
+        // 2. Wymuszenie wykonania operacji zapisu
+        SpreadsheetApp.flush();
+
+        // 3. Ponowny odczyt zapisanego wiersza
+        const savedRow = savedRange.getValues()[0];
+
+        // 4. Porównanie danych
+        const normalize = value =>
+            String(value == null ? '' : value)
+                .replace(/^'/, '')
+                .trim();
+
+        const sameCell = (actual, expected) => {
+            if (expected === '') {
+                return actual === '' || actual === null;
+            }
+
+            if (typeof expected === 'number') {
+                return Number(actual) === expected;
+            }
+
+            return normalize(actual) === normalize(expected);
+        };
+
+        const dateMatches =
+            savedRow[0] instanceof Date &&
+            Utilities.formatDate(
+                savedRow[0],
+                Session.getScriptTimeZone(),
+                'yyyy-MM-dd'
+            ) === dateText;
+
+        const dataMatches = row.every((expected, index) => {
+            if (index === 0) return dateMatches;
+            if (index === 9) {
+                return savedRow[index] instanceof Date &&
+                    savedRow[index].getTime() === addedAt.getTime();
+            }
+
+            return sameCell(savedRow[index], expected);
+        });
+
+        // 5. Potwierdzenie albo błąd
+        if (!dataMatches) {
+            throw new Error(
+                'Zapis został wykonany, ale nie udało się potwierdzić poprawności wszystkich danych. Sprawdź arkusz przed ponownym wysłaniem formularza.'
+            );
+        }
+
     } finally {
         lock.releaseLock();
     }
+
 
     return {
         success: true,

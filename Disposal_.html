@@ -180,6 +180,7 @@
             const customReason = document.getElementById('customReason');
 
             const CUSTOM_VALUE = '__CUSTOM__';
+            let isSubmitting = false;
 
             function updateFieldNumbers() {
               let number = 0;
@@ -423,6 +424,9 @@
                 return;
               }
 
+              if (isSubmitting) return;
+
+              isSubmitting = true;
               button.disabled = true;
               button.textContent = 'ZAPISYWANIE...';
 
@@ -431,30 +435,40 @@
 
               google.script.run
                 .withSuccessHandler(function(result) {
-                  status.textContent = result.message;
-                  status.className = 'success';
 
-                  form.reset();
-                  dateInput.value = localToday;
+                  if (result && result.success === true) {
+                    status.textContent = result.message;
+                    status.className = 'success';
 
-                  palletFields.style.display = 'none';
-                  massFields.style.display = 'none';
-                  packageFields.style.display = 'none';
+                    form.reset();
+                    dateInput.value = localToday;
 
-                  customReasonField.style.display = 'none';
-                  customGramatureField.style.display = 'none';
+                    palletFields.style.display = 'none';
+                    massFields.style.display = 'none';
+                    packageFields.style.display = 'none';
 
-                  window.scrollTo({
-                    top: 0,
-                    behavior: 'smooth'
-                  });
+                    customReasonField.style.display = 'none';
+                    customGramatureField.style.display = 'none';
 
+                    updateFieldNumbers();
+
+                    window.scrollTo({
+                      top: 0,
+                      behavior: 'smooth'
+                    });
+
+                  } else {
+                    showError('Nie otrzymano potwierdzenia zapisu. Sprawdź arkusz przed ponowną próbą.');
+                  }
+
+                  isSubmitting = false;
                   button.disabled = false;
                   button.textContent = 'ZAPISZ DANE';
                 })
                 .withFailureHandler(function(error) {
                   showError(error);
 
+                  isSubmitting = false;
                   button.disabled = false;
                   button.textContent = 'ZAPISZ DANE';
                 })

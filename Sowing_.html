@@ -130,7 +130,7 @@
               const form = document.getElementById('entryForm');
               const button = document.getElementById('saveButton');
               const status = document.getElementById('status');
-
+              let isSubmitting = false;
               const dateInput = document.getElementById('date');
               const assortment = document.getElementById('assortment');
               const assortmentDetails = document.getElementById('assortmentDetails');
@@ -406,6 +406,9 @@ updateFieldNumbers();
                   return;
                 }
 
+                if (isSubmitting) return;
+
+                isSubmitting = true;
                 button.disabled = true;
                 button.textContent = 'ZAPISYWANIE...';
 
@@ -414,46 +417,57 @@ updateFieldNumbers();
 
                 google.script.run
                   .withSuccessHandler(function(result) {
-                    status.textContent = result.message;
-                    status.className = 'success';
 
-                    form.reset();
+                    if (result && result.success === true) {
+                      status.textContent = result.message;
+                      status.className = 'success';
 
-                    dateInput.value = localToday;
+                      form.reset();
 
-                    fillSelect(
-                    assortment,
-                    allAssortments,
-                    'Wybierz asortyment'
-                    );
+                      dateInput.value = localToday;
 
-                    assortment.disabled = false;
+                      fillSelect(
+                        assortment,
+                        allAssortments,
+                        'Wybierz asortyment'
+                      );
 
-                    selectedType = '';
-                    assortmentDetails.style.display = 'none';
+                      assortment.disabled = false;
 
-                    seedBatch.value = '';
-                    seedHint.textContent =
-                      'Po wybraniu asortymentu pojawi się przypisana partia nasion. Możesz ją zmienić.';
+                      selectedType = '';
+                      assortmentDetails.style.display = 'none';
 
-                    batchWeek.value = '';
-                    batchDay.value = '';
+                      seedBatch.value = '';
+                      seedHint.textContent =
+                        'Po wybraniu asortymentu pojawi się przypisana partia nasion. Możesz ją zmienić.';
 
-                    autoBatch.value = '';
-                    updateBatchMode();
-                    updateFieldNumbers();
+                      batchWeek.value = '';
+                      batchDay.value = '';
 
+                      autoBatch.value = '';
+                      updateBatchMode();
+                      updateFieldNumbers();
+
+                      window.scrollTo({
+                        top: 0,
+                        behavior: 'smooth'
+                      });
+
+                    } else {
+                      showError(
+                        'Nie otrzymano potwierdzenia zapisu. Sprawdź arkusz przed ponowną próbą.'
+                      );
+                    }
+
+                    isSubmitting = false;
                     button.disabled = false;
                     button.textContent = 'ZAPISZ DANE';
 
-                    window.scrollTo({
-                      top: 0,
-                      behavior: 'smooth'
-                    });
                   })
                   .withFailureHandler(function(error) {
                     showError(error);
 
+                    isSubmitting = false;
                     button.disabled = false;
                     button.textContent = 'ZAPISZ DANE';
                   })

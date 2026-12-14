@@ -187,16 +187,58 @@ function cutting_submitEntry(data, token) {
             throw new Error('Waga musi być liczbą większą od zera.');
         }
 
-        const nextRow = Math.max(2, sheet.getLastRow() + 1);
+        const addedAt = new Date();
 
-        sheet.getRange(nextRow, 1, 1, 6).setValues([[
+        const row = [
             date,
             safeText(data.assortment),
             "'" + data.batch,
             weight,
-            new Date(),
+            addedAt,
             safeText(employee.fullName)
-        ]]);
+        ];
+
+        const nextRow = Math.max(2, sheet.getLastRow() + 1);
+
+        const savedRange = sheet.getRange(nextRow, 1, 1, row.length);
+
+        // 1. Zapis danych
+        savedRange.setValues([row]);
+
+        // 2. Wymuszenie zapisu
+        SpreadsheetApp.flush();
+
+        // 3. Ponowny odczyt
+        const savedRow = savedRange.getValues()[0];
+
+        // 4. Porównanie danych
+        const normalize = value =>
+            String(value == null ? '' : value)
+                .replace(/^'/, '')
+                .trim();
+
+        const dateMatches =
+            savedRow[0] instanceof Date &&
+            Utilities.formatDate(
+                savedRow[0],
+                Session.getScriptTimeZone(),
+                'yyyy-MM-dd'
+            ) === data.date;
+
+        const dataMatches =
+            dateMatches &&
+            normalize(savedRow[1]) === normalize(row[1]) &&
+            normalize(savedRow[2]) === normalize(row[2]) &&
+            Number(savedRow[3]) === weight &&
+            savedRow[4] instanceof Date &&
+            savedRow[4].getTime() === addedAt.getTime() &&
+            normalize(savedRow[5]) === normalize(row[5]);
+
+        if (!dataMatches) {
+            throw new Error(
+                'Zapis został wykonany, ale nie udało się potwierdzić poprawności danych. Sprawdź arkusz przed ponowną próbą.'
+            );
+        }
 
         return {
             success: true,

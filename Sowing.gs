@@ -235,9 +235,9 @@ function sowing_submitEntry(data, token) {
             throw new Error('Nie znaleziono zakładki: Dane');
         }
 
-        const nextRow = Math.max(2, sheet.getLastRow() + 1);
+        const addedAt = new Date();
 
-        sheet.getRange(nextRow, 1, 1, 9).setValues([[
+        const row = [
             date,
             safeText(type),
             safeText(data.assortment),
@@ -245,15 +245,59 @@ function sowing_submitEntry(data, token) {
             "'" + productionBatch,
             seedQuantity,
             trays,
-            new Date(),
+            addedAt,
             safeText(employee.fullName)
-        ]]);
+        ];
+
+        const nextRow = Math.max(2, sheet.getLastRow() + 1);
+
+        const savedRange = sheet.getRange(nextRow, 1, 1, row.length);
+
+        // 1. Zapis danych
+        savedRange.setValues([row]);
+
+        // 2. Wymuszenie zapisu
+        SpreadsheetApp.flush();
+
+        // 3. Ponowny odczyt
+        const savedRow = savedRange.getValues()[0];
+
+        // 4. Porównanie danych
+        const normalize = value =>
+            String(value == null ? '' : value)
+                .replace(/^'/, '')
+                .trim();
+
+        const dateMatches =
+            savedRow[0] instanceof Date &&
+            Utilities.formatDate(
+                savedRow[0],
+                Session.getScriptTimeZone(),
+                'yyyy-MM-dd'
+            ) === data.date;
+
+        const dataMatches =
+            dateMatches &&
+            normalize(savedRow[1]) === normalize(row[1]) &&
+            normalize(savedRow[2]) === normalize(row[2]) &&
+            normalize(savedRow[3]) === normalize(row[3]) &&
+            normalize(savedRow[4]) === normalize(row[4]) &&
+            Number(savedRow[5]) === seedQuantity &&
+            Number(savedRow[6]) === trays &&
+            savedRow[7] instanceof Date &&
+            savedRow[7].getTime() === addedAt.getTime() &&
+            normalize(savedRow[8]) === normalize(row[8]);
+
+        if (!dataMatches) {
+            throw new Error(
+                'Zapis został wykonany, ale nie udało się potwierdzić poprawności danych. Sprawdź arkusz przed ponowną próbą.'
+            );
+        }
 
         return {
             success: true,
             message: 'Dane zapisane pomyślnie!'
         };
-
     } finally {
         lock.releaseLock();
     }

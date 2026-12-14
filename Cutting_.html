@@ -47,6 +47,7 @@
             const form = document.getElementById('entryForm');
             const button = document.getElementById('saveButton');
             const status = document.getElementById('status');
+            let isSubmitting = false;
             const assortment = document.getElementById('assortment');
             const batch = document.getElementById('batch');
             const batchHint = document.getElementById('batchHint');
@@ -195,6 +196,9 @@
                 return;
               }
 
+              if (isSubmitting) return;
+
+              isSubmitting = true;
               button.disabled = true;
               button.textContent = 'ZAPISYWANIE...';
               status.textContent = '';
@@ -202,29 +206,41 @@
 
               google.script.run
                 .withSuccessHandler(function(result) {
-                  status.textContent = result.message;
-                  status.className = 'success';
+                  if (result && result.success === true) {
+                    status.textContent = result.message;
+                    status.className = 'success';
 
-                  form.reset();
+                    form.reset();
 
-                  dateInput.value = localToday;
+                    dateInput.value = localToday;
 
-                  batch.innerHTML =
-                    '<option value="">Najpierw wybierz asortyment</option>';
+                    batch.innerHTML =
+                      '<option value="">Najpierw wybierz asortyment</option>';
 
-                  batch.disabled = true;
+                    batch.disabled = true;
 
-                  batchHint.textContent =
-                    'Partie zostaną pobrane z plików Wysiew.';
+                    batchHint.textContent =
+                      'Partie zostaną pobrane z plików Wysiew.';
 
+                    window.scrollTo({
+                      top: 0,
+                      behavior: 'smooth'
+                    });
+
+                  } else {
+                    showError(
+                      'Nie otrzymano potwierdzenia zapisu. Sprawdź arkusz przed ponowną próbą.'
+                    );
+                  }
+
+                  isSubmitting = false;
                   button.disabled = false;
                   button.textContent = 'ZAPISZ DANE';
-
-                  window.scrollTo({top: 0, behavior: 'smooth'});
                 })
                 .withFailureHandler(function(error) {
                   showError(error);
 
+                  isSubmitting = false;
                   button.disabled = false;
                   button.textContent = 'ZAPISZ DANE';
                 })
