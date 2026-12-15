@@ -1,6 +1,6 @@
 // Rodzaje i pracownicy
 function sowing_getFormOptions(token) {
-    login_requireSession(token);
+    login_requirePermission(token, 'sowing');
 
     return {
         assortments: [...new Set(
@@ -11,7 +11,7 @@ function sowing_getFormOptions(token) {
 }
 
 function sowing_getAssortmentInfo(assortment, token) {
-    login_requireSession(token);
+    login_requirePermission(token, 'sowing');
 
     assortment = String(assortment || '').trim();
 
@@ -38,7 +38,7 @@ function sowing_getAssortmentInfo(assortment, token) {
 
 // Asortymenty zależne od rodzaju
 function sowing_getAssortments(type, token) {
-    login_requireSession(token);
+    login_requirePermission(token, 'sowing');
 
     if (!type) return [];
 
@@ -61,7 +61,7 @@ function sowing_getAssortments(type, token) {
 
 // Pobieranie domyślnej partii nasion dla asortymentu
 function sowing_getSeedBatch(assortment, token) {
-    login_requireSession(token);
+    login_requirePermission(token, 'sowing');
 
     assortment = String(assortment || '').trim();
 
@@ -139,7 +139,7 @@ function sowing_parseNumber(value) {
 
 // Zapis danych
 function sowing_submitEntry(data, token) {
-    const employee = login_requireSession(token);
+    const employee = login_requirePermission(token, 'sowing');
     const lock = LockService.getScriptLock();
     try {
         lock.waitLock(20000);

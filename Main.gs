@@ -84,3 +84,33 @@ function renderHeader(title, subtitle) {
     template.subtitle = subtitle;
     return template.evaluate().getContent();
 }
+
+/**
+ * Sprawdza uprawnienia pracownika do otwarcia modułu.
+ */
+function checkPagePermission(page, token) {
+    const permissions = {
+        cutting: 'cutting',
+        sowing: 'sowing',
+        disposal: 'disposal'
+    };
+
+    if (page === 'home') {
+        return {
+            allowed: true
+        };
+    }
+
+    const permission = permissions[page];
+
+    if (!permission) {
+        throw new Error('Nieznany moduł.');
+    }
+
+    const employee = login_requirePermission(token, permission);
+
+    return {
+        allowed: true,
+        employee: employee
+    };
+}

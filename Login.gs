@@ -7,6 +7,23 @@
 const LOGIN_SHEET_NAME = 'Pracownicy';
 const LOGIN_SESSION_SECONDS = 21600; // 6 godzin
 
+/**
+ * Odczytuje uprawnienia pracownika z kolumn E-H.
+ */
+function login_getPermissions(row) {
+    const hasPermission = value =>
+        String(value || '').trim().toUpperCase() === 'TAK';
+
+    const isAdmin = hasPermission(row[7]);
+
+    return {
+        cutting: isAdmin || hasPermission(row[4]),
+        sowing: isAdmin || hasPermission(row[5]),
+        disposal: isAdmin || hasPermission(row[6]),
+        admin: isAdmin
+    };
+}
+
 
 /**
  * Sprawdza PIN i tworzy sesję pracownika.
@@ -31,9 +48,9 @@ function login_verifyPin(pin) {
         throw new Error('Brak pracowników w konfiguracji.');
     }
 
-    // Pobieramy wartości jako tekst, aby zachować np. PIN 0123.
+    // Pobieramy dane pracowników wraz z uprawnieniami.
     const employees = sheet
-        .getRange(2, 1, lastRow - 1, 4)
+        .getRange(2, 1, lastRow - 1, 8)
         .getDisplayValues();
 
     for (const row of employees) {
@@ -58,7 +75,8 @@ function login_verifyPin(pin) {
                     id: id,
                     firstName: firstName,
                     lastName: lastName,
-                    fullName: firstName + ' ' + lastName
+                    fullName: firstName + ' ' + lastName,
+                    permissions: login_getPermissions(row)
                 }
             };
         }
@@ -69,7 +87,8 @@ function login_verifyPin(pin) {
 
 
 /**
- * Sprawdza, czy token sesji jest nadal ważny.
+ * Sprawdza, czy token sesji jest nadal ważny
+ * i pobiera aktualne uprawnienia pracownika.
  */
 function login_getSession(token) {
     token = String(token || '').trim();
@@ -101,7 +120,7 @@ function login_getSession(token) {
     }
 
     const employees = sheet
-        .getRange(2, 1, lastRow - 1, 4)
+        .getRange(2, 1, lastRow - 1, 8)
         .getDisplayValues();
 
     for (const row of employees) {
@@ -110,7 +129,8 @@ function login_getSession(token) {
                 id: id,
                 firstName: row[1].trim(),
                 lastName: row[2].trim(),
-                fullName: row[1].trim() + ' ' + row[2].trim()
+                fullName: row[1].trim() + ' ' + row[2].trim(),
+                permissions: login_getPermissions(row)
             };
         }
     }
@@ -134,6 +154,7 @@ function login_logout(token) {
     return true;
 }
 
+
 /**
  * Wymaga aktywnej sesji pracownika.
  */
@@ -141,7 +162,37 @@ function login_requireSession(token) {
     const employee = login_getSession(token);
 
     if (!employee) {
-        throw new Error('Sesja wygasła lub użytkownik nie jest zalogowany. Zaloguj się ponownie.');
+        throw new Error(
+            'Sesja wygasła lub użytkownik nie jest zalogowany. Zaloguj się ponownie.'
+        );
+    }
+
+    return employee;
+}
+
+
+/**
+ * Wymaga określonego uprawnienia.
+ * Administrator ma automatycznie dostęp do wszystkich modułów.
+ */
+function login_requirePermission(token, permission) {
+    const employee = login_requireSession(token);
+
+    const allowedPermissions = [
+        'cutting',
+        'sowing',
+        'disposal'
+    ];
+
+    if (!allowedPermissions.includes(permission)) {
+        throw new Error('Nieprawidłowe uprawnienie.');
+    }
+
+    if (
+        !employee.permissions.admin &&
+        !employee.permissions[permission]
+    ) {
+        throw new Error('Nie masz uprawnień do korzystania z tego modułu.');
     }
 
     return employee;

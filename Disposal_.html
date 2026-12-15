@@ -152,219 +152,239 @@
     </div>
 
     <script>
-            const form = document.getElementById('entryForm');
-            const button = document.getElementById('saveButton');
-            const status = document.getElementById('status');
+        const form = document.getElementById('entryForm');
+        const button = document.getElementById('saveButton');
+        const status = document.getElementById('status');
 
-            const dateInput = document.getElementById('date');
-            const assortment = document.getElementById('assortment');
-            const locationSelect = document.getElementById('location');
-            const reason = document.getElementById('reason');
+        const dateInput = document.getElementById('date');
+        const assortment = document.getElementById('assortment');
+        const locationSelect = document.getElementById('location');
+        const reason = document.getElementById('reason');
 
-            const batchWeek = document.getElementById('batchWeek');
-            const batchDay = document.getElementById('batchDay');
+        const batchWeek = document.getElementById('batchWeek');
+        const batchDay = document.getElementById('batchDay');
 
-            const palletFields = document.getElementById('palletFields');
-            const massFields = document.getElementById('massFields');
-            const packageFields = document.getElementById('packageFields');
+        const palletFields = document.getElementById('palletFields');
+        const massFields = document.getElementById('massFields');
+        const packageFields = document.getElementById('packageFields');
 
-            const palletCount = document.getElementById('palletCount');
-            const massKg = document.getElementById('massKg');
-            const gramature = document.getElementById('gramature');
-            const packageCount = document.getElementById('packageCount');
+        const palletCount = document.getElementById('palletCount');
+        const massKg = document.getElementById('massKg');
+        const gramature = document.getElementById('gramature');
+        const packageCount = document.getElementById('packageCount');
 
-            const customGramatureField = document.getElementById('customGramatureField');
-            const customGramature = document.getElementById('customGramature');
+        const customGramatureField = document.getElementById('customGramatureField');
+        const customGramature = document.getElementById('customGramature');
 
-            const customReasonField = document.getElementById('customReasonField');
-            const customReason = document.getElementById('customReason');
+        const customReasonField = document.getElementById('customReasonField');
+        const customReason = document.getElementById('customReason');
 
-            const CUSTOM_VALUE = '__CUSTOM__';
-            let isSubmitting = false;
+        const CUSTOM_VALUE = '__CUSTOM__';
+        let isSubmitting = false;
 
-            function updateFieldNumbers() {
-              let number = 0;
+        function updateFieldNumbers() {
+            let number = 0;
 
-              document.querySelectorAll(
+            document.querySelectorAll(
                 '#entryForm label .field-number'
-              ).forEach(function(span) {
+            ).forEach(function (span) {
                 const field = span.closest('.conditional-field');
 
                 if (field && getComputedStyle(field).display === 'none') {
-                  span.textContent = '';
-                  return;
+                    span.textContent = '';
+                    return;
                 }
 
                 number++;
                 span.textContent = number + '.';
-              });
-            }
+            });
+        }
 
-            updateFieldNumbers();
+        updateFieldNumbers();
 
-            const today = new Date();
-            const localToday = new Date(
-              today.getTime() - today.getTimezoneOffset() * 60000
-            ).toISOString().slice(0, 10);
+        const today = new Date();
+        const localToday = new Date(
+            today.getTime() - today.getTimezoneOffset() * 60000
+        ).toISOString().slice(0, 10);
 
-            dateInput.value = localToday;
+        dateInput.value = localToday;
 
-            const loginToken = sessionStorage.getItem('loginToken');
+        const loginToken = sessionStorage.getItem('loginToken');
 
-            if (!loginToken) {
-              window.location.href = '<?= appUrl ?>';
-            }
+        // Ukrywamy formularz do czasu sprawdzenia uprawnień.
+        document.querySelector('.container').style.visibility = 'hidden';
 
-            // Lista tygodni 01–53
-            for (let i = 1; i <= 53; i++) {
-              const option = document.createElement('option');
-              option.value = i;
-              option.textContent = String(i).padStart(2, '0');
-              batchWeek.appendChild(option);
-            }
+        // Lista tygodni 01–53
+        for (let i = 1; i <= 53; i++) {
+            const option = document.createElement('option');
+            option.value = i;
+            option.textContent = String(i).padStart(2, '0');
+            batchWeek.appendChild(option);
+        }
 
-            // Lista dni 1–7
-            for (let i = 1; i <= 7; i++) {
-              const option = document.createElement('option');
-              option.value = i;
-              option.textContent = i;
-              batchDay.appendChild(option);
-            }
+        // Lista dni 1–7
+        for (let i = 1; i <= 7; i++) {
+            const option = document.createElement('option');
+            option.value = i;
+            option.textContent = i;
+            batchDay.appendChild(option);
+        }
 
-            function fillSelect(select, items, placeholder) {
-              select.innerHTML = '';
+        // Sprawdzenie sesji i uprawnienia do Utylizacji
+        if (!loginToken) {
+            window.top.location.href = '<?= appUrl ?>';
+        } else {
+            google.script.run
+                .withSuccessHandler(function (result) {
+                    if (!result || !result.allowed) {
+                        window.top.location.href = '<?= appUrl ?>';
+                        return;
+                    }
 
-              const first = document.createElement('option');
-              first.value = '';
-              first.textContent = placeholder;
-              select.appendChild(first);
+                    // Dostęp potwierdzony – pokazujemy formularz.
+                    document.querySelector('.container').style.visibility = 'visible';
 
-              (items || []).forEach(function(item) {
+                    // Dopiero teraz pobieramy listy z konfiguracji.
+                    google.script.run
+                        .withSuccessHandler(function (result) {
+                            fillSelect(
+                                assortment,
+                                result.assortments,
+                                'Wybierz asortyment'
+                            );
+
+                            fillSelect(
+                                locationSelect,
+                                result.locations,
+                                'Wybierz miejsce utylizacji'
+                            );
+
+                            fillSelect(
+                                reason,
+                                result.reasons,
+                                'Wybierz powód utylizacji'
+                            );
+
+                            fillSelect(
+                                gramature,
+                                result.gramatures,
+                                'Wybierz gramaturę'
+                            );
+
+                            const customOption = document.createElement('option');
+                            customOption.value = CUSTOM_VALUE;
+                            customOption.textContent = 'Inna gramatura – wpisz własną';
+                            gramature.appendChild(customOption);
+
+                            assortment.disabled = false;
+                            locationSelect.disabled = false;
+                            reason.disabled = false;
+                        })
+                        .withFailureHandler(showError)
+                        .disposal_getFormOptions(loginToken);
+                })
+                .withFailureHandler(function () {
+                    sessionStorage.removeItem('loginToken');
+                    window.top.location.href = '<?= appUrl ?>';
+                })
+                .checkPagePermission('disposal', loginToken);
+        }
+
+        function fillSelect(select, items, placeholder) {
+            select.innerHTML = '';
+
+            const first = document.createElement('option');
+            first.value = '';
+            first.textContent = placeholder;
+            select.appendChild(first);
+
+            (items || []).forEach(function (item) {
                 const option = document.createElement('option');
                 option.value = item;
                 option.textContent = item;
                 select.appendChild(option);
-              });
-            }
+            });
+        }
 
-            function showError(error) {
-              let message = 'Wystąpił błąd.';
+        function showError(error) {
+            let message = 'Wystąpił błąd.';
 
-              if (typeof error === 'string') {
+            if (typeof error === 'string') {
                 message = error;
-              } else if (error && error.message) {
+            } else if (error && error.message) {
                 message = error.message;
-              }
-
-              status.textContent = message;
-              status.className = 'error';
             }
 
-            // Pobieranie list z konfiguracji
-            google.script.run
-              .withSuccessHandler(function(result) {
-                fillSelect(
-                  assortment,
-                  result.assortments,
-                  'Wybierz asortyment'
-                );
+            status.textContent = message;
+            status.className = 'error';
+        }
 
-                fillSelect(
-                  locationSelect,
-                  result.locations,
-                  'Wybierz miejsce utylizacji'
-                );
+        // Pola zależne od miejsca utylizacji
+        locationSelect.addEventListener('change', function () {
+            palletFields.style.display = 'none';
+            massFields.style.display = 'none';
+            packageFields.style.display = 'none';
 
-                fillSelect(
-                  reason,
-                  result.reasons,
-                  'Wybierz powód utylizacji'
-                );
+            palletCount.required = false;
+            massKg.required = false;
+            gramature.required = false;
+            packageCount.required = false;
+            customGramature.required = false;
 
-                fillSelect(
-                  gramature,
-                  result.gramatures,
-                  'Wybierz gramaturę'
-                );
-
-                const customOption = document.createElement('option');
-                customOption.value = CUSTOM_VALUE;
-                customOption.textContent = 'Inna gramatura – wpisz własną';
-                gramature.appendChild(customOption);
-
-                assortment.disabled = false;
-                locationSelect.disabled = false;
-                reason.disabled = false;
-              })
-              .withFailureHandler(showError)
-              .disposal_getFormOptions(loginToken);
-
-            // Pola zależne od miejsca utylizacji
-            locationSelect.addEventListener('change', function() {
-              palletFields.style.display = 'none';
-              massFields.style.display = 'none';
-              packageFields.style.display = 'none';
-
-              palletCount.required = false;
-              massKg.required = false;
-              gramature.required = false;
-              packageCount.required = false;
-              customGramature.required = false;
-
-              if (locationSelect.value === 'Produkcja (utylizacja paletek)') {
+            if (locationSelect.value === 'Produkcja (utylizacja paletek)') {
                 palletFields.style.display = 'block';
                 palletCount.required = true;
-              }
+            }
 
-              if (locationSelect.value === 'Chłodnia (utylizacja ściętych liści)') {
+            if (locationSelect.value === 'Chłodnia (utylizacja ściętych liści)') {
                 massFields.style.display = 'block';
                 massKg.required = true;
-              }
+            }
 
-              if (locationSelect.value === 'Chłodnia (utylizacja gotowych opakowań)') {
+            if (locationSelect.value === 'Chłodnia (utylizacja gotowych opakowań)') {
                 packageFields.style.display = 'block';
                 gramature.required = true;
                 packageCount.required = true;
-              }
+            }
 
-              gramature.value = '';
-              customGramature.value = '';
-              customGramatureField.style.display = 'none';
+            gramature.value = '';
+            customGramature.value = '';
+            customGramatureField.style.display = 'none';
 
-              updateFieldNumbers();
-            });
+            updateFieldNumbers();
+        });
 
-            // Własna gramatura
-            gramature.addEventListener('change', function() {
-              const isCustom = gramature.value === CUSTOM_VALUE;
+        // Własna gramatura
+        gramature.addEventListener('change', function () {
+            const isCustom = gramature.value === CUSTOM_VALUE;
 
-              customGramatureField.style.display = isCustom ? 'block' : 'none';
-              customGramature.required = isCustom;
+            customGramatureField.style.display = isCustom ? 'block' : 'none';
+            customGramature.required = isCustom;
 
-              if (!isCustom) {
+            if (!isCustom) {
                 customGramature.value = '';
-              }
+            }
 
-              updateFieldNumbers();
-            });
+            updateFieldNumbers();
+        });
 
-            // Własny powód
-            reason.addEventListener('change', function() {
-              const isCustom = reason.value === 'Inny';
+        // Własny powód
+        reason.addEventListener('change', function () {
+            const isCustom = reason.value === 'Inny';
 
-              customReasonField.style.display = isCustom ? 'block' : 'none';
-              customReason.required = isCustom;
+            customReasonField.style.display = isCustom ? 'block' : 'none';
+            customReason.required = isCustom;
 
-              if (!isCustom) {
+            if (!isCustom) {
                 customReason.value = '';
-              }
-            });
+            }
+        });
 
-            // Zapis formularza
-            form.addEventListener('submit', function(e) {
-              e.preventDefault();
+        // Zapis formularza
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
 
-              const data = {
+            const data = {
                 date: dateInput.value,
                 assortment: assortment.value,
                 week: batchWeek.value,
@@ -380,100 +400,100 @@
                 customGramature: customGramature.value.trim(),
 
                 packageCount: packageCount.value
-              };
+            };
 
-              if (!data.date) {
+            if (!data.date) {
                 showError('Wybierz datę utylizacji.');
                 dateInput.focus();
                 return;
-              }
+            }
 
-              if (!data.assortment) {
+            if (!data.assortment) {
                 showError('Wybierz asortyment.');
                 assortment.focus();
                 return;
-              }
+            }
 
-              if (!data.week) {
+            if (!data.week) {
                 showError('Wybierz tydzień partii produkcyjnej.');
                 batchWeek.focus();
                 return;
-              }
+            }
 
-              if (!data.day) {
+            if (!data.day) {
                 showError('Wybierz dzień partii produkcyjnej.');
                 batchDay.focus();
                 return;
-              }
+            }
 
-              if (!data.location) {
+            if (!data.location) {
                 showError('Wybierz miejsce utylizacji.');
                 locationSelect.focus();
                 return;
-              }
+            }
 
-              if (!data.reason) {
+            if (!data.reason) {
                 showError('Wybierz powód utylizacji.');
                 reason.focus();
                 return;
-              }
+            }
 
-              if (data.reason === 'Inny' && !data.customReason) {
+            if (data.reason === 'Inny' && !data.customReason) {
                 showError('Wpisz własny powód utylizacji.');
                 customReason.focus();
                 return;
-              }
+            }
 
-              if (isSubmitting) return;
+            if (isSubmitting) return;
 
-              isSubmitting = true;
-              button.disabled = true;
-              button.textContent = 'ZAPISYWANIE...';
+            isSubmitting = true;
+            button.disabled = true;
+            button.textContent = 'ZAPISYWANIE...';
 
-              status.textContent = '';
-              status.className = '';
+            status.textContent = '';
+            status.className = '';
 
-              google.script.run
-                .withSuccessHandler(function(result) {
+            google.script.run
+                .withSuccessHandler(function (result) {
 
-                  if (result && result.success === true) {
-                    status.textContent = result.message;
-                    status.className = 'success';
+                    if (result && result.success === true) {
+                        status.textContent = result.message;
+                        status.className = 'success';
 
-                    form.reset();
-                    dateInput.value = localToday;
+                        form.reset();
+                        dateInput.value = localToday;
 
-                    palletFields.style.display = 'none';
-                    massFields.style.display = 'none';
-                    packageFields.style.display = 'none';
+                        palletFields.style.display = 'none';
+                        massFields.style.display = 'none';
+                        packageFields.style.display = 'none';
 
-                    customReasonField.style.display = 'none';
-                    customGramatureField.style.display = 'none';
+                        customReasonField.style.display = 'none';
+                        customGramatureField.style.display = 'none';
 
-                    updateFieldNumbers();
+                        updateFieldNumbers();
 
-                    window.scrollTo({
-                      top: 0,
-                      behavior: 'smooth'
-                    });
+                        window.scrollTo({
+                            top: 0,
+                            behavior: 'smooth'
+                        });
 
-                  } else {
-                    showError('Nie otrzymano potwierdzenia zapisu. Sprawdź arkusz przed ponowną próbą.');
-                  }
+                    } else {
+                        showError('Nie otrzymano potwierdzenia zapisu. Sprawdź arkusz przed ponowną próbą.');
+                    }
 
-                  isSubmitting = false;
-                  button.disabled = false;
-                  button.textContent = 'ZAPISZ DANE';
+                    isSubmitting = false;
+                    button.disabled = false;
+                    button.textContent = 'ZAPISZ DANE';
                 })
-                .withFailureHandler(function(error) {
-                  showError(error);
+                .withFailureHandler(function (error) {
+                    showError(error);
 
-                  isSubmitting = false;
-                  button.disabled = false;
-                  button.textContent = 'ZAPISZ DANE';
+                    isSubmitting = false;
+                    button.disabled = false;
+                    button.textContent = 'ZAPISZ DANE';
                 })
                 .disposal_submitEntry(data, loginToken);
-            });
+        });
     </script>
 </body>
 </html>

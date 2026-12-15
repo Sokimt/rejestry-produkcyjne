@@ -16,7 +16,7 @@ const DISPOSAL_CUSTOM_VALUE = '__CUSTOM__';
  * Pobiera listy do formularza.
  */
 function disposal_getFormOptions(token) {
-    login_requireSession(token);
+    login_requirePermission(token, 'disposal');
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName(DISPOSAL_CONFIG_SHEET);
@@ -59,7 +59,7 @@ function disposal_getFormOptions(token) {
  * Zapisuje zgłoszenie utylizacji.
  */
 function disposal_submitEntry(data, token) {
-    const employee = login_requireSession(token);
+    const employee = login_requirePermission(token, 'disposal');
 
     if (!data || typeof data !== 'object') {
         throw new Error('Nie otrzymano danych formularza.');

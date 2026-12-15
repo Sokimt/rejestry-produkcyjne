@@ -1,5 +1,5 @@
 function cutting_getAssortments(token) {
-    login_requireSession(token);
+    login_requirePermission(token, 'cutting');
 
     return [...new Set(
         getAssortmentConfig()
@@ -76,7 +76,7 @@ function cutting_subtractMonths(date, months) {
 }
 
 function cutting_getBatches(assortment, cutDateText, token) {
-    login_requireSession(token);
+    login_requirePermission(token, 'cutting');
     if (!assortment || !cutDateText) return [];
 
     const parts = cutDateText.split('-').map(Number);
@@ -126,7 +126,7 @@ function cutting_getBatches(assortment, cutDateText, token) {
 }
 
 function cutting_submitEntry(data, token) {
-    const employee = login_requireSession(token);
+    const employee = login_requirePermission(token, 'cutting');
     const lock = LockService.getScriptLock();
     try {
         lock.waitLock(20000);
