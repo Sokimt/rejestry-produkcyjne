@@ -1,310 +1,307 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
-<head>
-    <base target="_top">
+  <head>
+    <base target="_top" />
     <?!= include('SharedStyles'); ?>
-</head>
+  </head>
 
-<body>
+  <body>
     <div class="container">
-        <a href="<?= appUrl ?>" class="back-arrow" title="Wróć do wyboru">🠈</a>
-        <?!= renderHeader('REJESTR CIĘCIA', 'Wprowadzanie danych cięcia'); ?>
+      <a href="<?= appUrl ?>" class="back-arrow" title="Wróć do wyboru">🠈</a>
+      <?!= renderHeader('REJESTR CIĘCIA', 'Wprowadzanie danych cięcia'); ?>
 
-        <form id="entryForm">
+      <form id="entryForm">
+        <label for="date">1. Data cięcia</label>
+        <input type="date" id="date" required />
 
-            <label for="date">1. Data cięcia</label>
-            <input type="date" id="date" required>
+        <label for="assortment">2. Asortyment</label>
+        <select id="assortment" required>
+          <option value="">Ładowanie listy...</option>
+        </select>
 
-            <label for="assortment">2. Asortyment</label>
-            <select id="assortment" required>
-                <option value="">Ładowanie listy...</option>
-            </select>
+        <label for="batch">3. Partia produkcyjna</label>
+        <select id="batch" required disabled>
+          <option value="">Najpierw wybierz asortyment</option>
+        </select>
 
-            <label for="batch">3. Partia produkcyjna</label>
-            <select id="batch" required disabled>
-                <option value="">Najpierw wybierz asortyment</option>
-            </select>
+        <div class="hint" id="batchHint">
+          Partie zostaną pobrane z plików Wysiew.
+        </div>
 
-            <div class="hint" id="batchHint">
-                Partie zostaną pobrane z plików Wysiew.
-            </div>
+        <label for="weight">4. Waga (kg)</label>
+        <input
+          type="number"
+          id="weight"
+          placeholder="Wpisz wagę"
+          inputmode="decimal"
+          min="0.01"
+          step="any"
+          required
+        />
 
-            <label for="weight">4. Waga (kg)</label>
-            <input type="number" id="weight"
-                   placeholder="Wpisz wagę" inputmode="decimal"
-                   min="0.01" step="any" required>
+        <button type="submit" id="saveButton">ZAPISZ DANE</button>
+      </form>
 
-            <button type="submit" id="saveButton">
-                ZAPISZ DANE
-            </button>
-
-        </form>
-
-        <div id="status" role="status" aria-live="polite"></div>
+      <div id="status" role="status" aria-live="polite"></div>
     </div>
 
     <script>
-        const form = document.getElementById('entryForm');
-        const button = document.getElementById('saveButton');
-        const status = document.getElementById('status');
-        let isSubmitting = false;
-        const assortment = document.getElementById('assortment');
-        const batch = document.getElementById('batch');
-        const batchHint = document.getElementById('batchHint');
-        const dateInput = document.getElementById('date');
+      const form = document.getElementById("entryForm");
+      const button = document.getElementById("saveButton");
+      const status = document.getElementById("status");
+      let isSubmitting = false;
+      const assortment = document.getElementById("assortment");
+      const batch = document.getElementById("batch");
+      const batchHint = document.getElementById("batchHint");
+      const dateInput = document.getElementById("date");
 
-        const today = new Date();
-        const localToday = new Date(
-            today.getTime() - today.getTimezoneOffset() * 60000
-        ).toISOString().slice(0, 10);
+      const today = new Date();
+      const localToday = new Date(
+        today.getTime() - today.getTimezoneOffset() * 60000,
+      )
+        .toISOString()
+        .slice(0, 10);
 
-        let batchRequestNumber = 0;
+      let batchRequestNumber = 0;
 
-        const loginToken = sessionStorage.getItem('loginToken');
+      const loginToken = sessionStorage.getItem("loginToken");
 
-        dateInput.value = localToday;
+      dateInput.value = localToday;
 
-        // Ukrywamy formularz do czasu sprawdzenia uprawnień.
-        document.querySelector('.container').style.visibility = 'hidden';
+      // Ukrywamy formularz do czasu sprawdzenia uprawnień.
+      document.querySelector(".container").style.visibility = "hidden";
 
-        if (!loginToken) {
-            window.top.location.href = '<?= appUrl ?>';
-        } else {
-            google.script.run
-                .withSuccessHandler(function (result) {
-                    if (!result || !result.allowed) {
-                        window.top.location.href = '<?= appUrl ?>';
-                        return;
-                    }
-
-                    // Dostęp potwierdzony – pokazujemy formularz.
-                    document.querySelector('.container').style.visibility = 'visible';
-
-                    // Dopiero teraz pobieramy asortymenty.
-                    google.script.run
-                        .withSuccessHandler(function (items) {
-                            assortment.innerHTML =
-                                '<option value="">Wybierz asortyment</option>';
-
-                            if (!items || items.length === 0) {
-                                assortment.innerHTML =
-                                    '<option value="">Brak asortymentów</option>';
-                                showError('Nie znaleziono asortymentów w konfiguracji.');
-                                return;
-                            }
-
-                            items.forEach(function (item) {
-                                const option = document.createElement('option');
-                                option.value = item;
-                                option.textContent = item;
-                                assortment.appendChild(option);
-                            });
-                        })
-                        .withFailureHandler(function (error) {
-                            showError(error);
-                            assortment.innerHTML =
-                                '<option value="">Błąd pobierania asortymentów</option>';
-                        })
-                        .cutting_getAssortments(loginToken);
-                })
-                .withFailureHandler(function () {
-                    sessionStorage.removeItem('loginToken');
-                    window.top.location.href = '<?= appUrl ?>';
-                })
-                .checkPagePermission('cutting', loginToken);
-        }
-
+      if (!loginToken) {
+        window.top.location.href = "<?= appUrl ?>";
+      } else {
         google.script.run
-            .withSuccessHandler(function (items) {
+          .withSuccessHandler(function (result) {
+            if (!result || !result.allowed) {
+              window.top.location.href = "<?= appUrl ?>";
+              return;
+            }
+
+            // Dostęp potwierdzony – pokazujemy formularz.
+            document.querySelector(".container").style.visibility = "visible";
+
+            // Dopiero teraz pobieramy asortymenty.
+            google.script.run
+              .withSuccessHandler(function (items) {
                 assortment.innerHTML =
-                    '<option value="">Wybierz asortyment</option>';
+                  '<option value="">Wybierz asortyment</option>';
 
                 if (!items || items.length === 0) {
-                    assortment.innerHTML =
-                        '<option value="">Brak asortymentów</option>';
-                    showError('Nie znaleziono asortymentów w arkuszu Helper.');
-                    return;
+                  assortment.innerHTML =
+                    '<option value="">Brak asortymentów</option>';
+                  showError("Nie znaleziono asortymentów w konfiguracji.");
+                  return;
                 }
 
                 items.forEach(function (item) {
-                    const option = document.createElement('option');
-                    option.value = item;
-                    option.textContent = item;
-                    assortment.appendChild(option);
+                  const option = document.createElement("option");
+                  option.value = item;
+                  option.textContent = item;
+                  assortment.appendChild(option);
                 });
-            })
-            .withFailureHandler(function (error) {
+              })
+              .withFailureHandler(function (error) {
                 showError(error);
                 assortment.innerHTML =
-                    '<option value="">Błąd pobierania asortymentów</option>';
-            })
-            .cutting_getAssortments(loginToken);
+                  '<option value="">Błąd pobierania asortymentów</option>';
+              })
+              .cutting_getAssortments(loginToken);
+          })
+          .withFailureHandler(function () {
+            sessionStorage.removeItem("loginToken");
+            window.top.location.href = "<?= appUrl ?>";
+          })
+          .checkPagePermission("cutting", loginToken);
+      }
 
-        function loadBatches() {
-            const requestNumber = ++batchRequestNumber;
+      google.script.run
+        .withSuccessHandler(function (items) {
+          assortment.innerHTML = '<option value="">Wybierz asortyment</option>';
 
-            batch.disabled = true;
+          if (!items || items.length === 0) {
+            assortment.innerHTML =
+              '<option value="">Brak asortymentów</option>';
+            showError("Nie znaleziono asortymentów w arkuszu Helper.");
+            return;
+          }
+
+          items.forEach(function (item) {
+            const option = document.createElement("option");
+            option.value = item;
+            option.textContent = item;
+            assortment.appendChild(option);
+          });
+        })
+        .withFailureHandler(function (error) {
+          showError(error);
+          assortment.innerHTML =
+            '<option value="">Błąd pobierania asortymentów</option>';
+        })
+        .cutting_getAssortments(loginToken);
+
+      function loadBatches() {
+        const requestNumber = ++batchRequestNumber;
+
+        batch.disabled = true;
+        batch.innerHTML = '<option value="">Ładowanie partii...</option>';
+
+        batchHint.textContent = "Sprawdzam pliki Wysiew...";
+        status.textContent = "";
+        status.className = "";
+
+        if (!assortment.value || !dateInput.value) {
+          batch.innerHTML =
+            '<option value="">Najpierw wybierz asortyment</option>';
+          batchHint.textContent = "Partie zostaną pobrane z plików Wysiew.";
+          return;
+        }
+
+        const cutDate = dateInput.value;
+
+        google.script.run
+          .withSuccessHandler(function (items) {
+            if (requestNumber !== batchRequestNumber) return;
+
+            batch.innerHTML = "";
+
+            if (!items || items.length === 0) {
+              batch.innerHTML =
+                '<option value="">Brak wysianych partii</option>';
+              batch.disabled = true;
+              batchHint.textContent =
+                "Nie znaleziono partii dla wybranego asortymentu w okresie dwóch ostatnich miesięcy.";
+              return;
+            }
+
+            batch.innerHTML = '<option value="">Wybierz partię</option>';
+
+            items.forEach(function (item) {
+              const option = document.createElement("option");
+              option.value = item;
+              option.textContent = item;
+              batch.appendChild(option);
+            });
+
+            batch.disabled = false;
+            batchHint.textContent = "Znaleziono partii: " + items.length;
+          })
+          .withFailureHandler(function (error) {
+            if (requestNumber !== batchRequestNumber) return;
+
             batch.innerHTML =
-                '<option value="">Ładowanie partii...</option>';
+              '<option value="">Błąd pobierania partii</option>';
+            batch.disabled = true;
 
-            batchHint.textContent = 'Sprawdzam pliki Wysiew...';
-            status.textContent = '';
-            status.className = '';
+            batchHint.textContent =
+              "Nie udało się pobrać danych z plików Wysiew.";
 
-            if (!assortment.value || !dateInput.value) {
-                batch.innerHTML =
-                    '<option value="">Najpierw wybierz asortyment</option>';
-                batchHint.textContent =
-                    'Partie zostaną pobrane z plików Wysiew.';
-                return;
-            }
+            showError(error);
+          })
+          .cutting_getBatches(assortment.value, cutDate, loginToken);
+      }
 
-            const cutDate = dateInput.value;
+      assortment.addEventListener("change", loadBatches);
+      dateInput.addEventListener("change", loadBatches);
 
-            google.script.run
-                .withSuccessHandler(function (items) {
-                    if (requestNumber !== batchRequestNumber) return;
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
 
-                    batch.innerHTML = '';
+        const data = {
+          date: dateInput.value,
+          assortment: assortment.value,
+          batch: batch.value,
+          weight: document.getElementById("weight").value,
+        };
 
-                    if (!items || items.length === 0) {
-                        batch.innerHTML =
-                            '<option value="">Brak wysianych partii</option>';
-                        batch.disabled = true;
-                        batchHint.textContent =
-                            'Nie znaleziono partii dla wybranego asortymentu w okresie dwóch ostatnich miesięcy.';
-                        return;
-                    }
-
-                    batch.innerHTML =
-                        '<option value="">Wybierz partię</option>';
-
-                    items.forEach(function (item) {
-                        const option = document.createElement('option');
-                        option.value = item;
-                        option.textContent = item;
-                        batch.appendChild(option);
-                    });
-
-                    batch.disabled = false;
-                    batchHint.textContent =
-                        'Znaleziono partii: ' + items.length;
-                })
-                .withFailureHandler(function (error) {
-                    if (requestNumber !== batchRequestNumber) return;
-
-                    batch.innerHTML =
-                        '<option value="">Błąd pobierania partii</option>';
-                    batch.disabled = true;
-
-                    batchHint.textContent =
-                        'Nie udało się pobrać danych z plików Wysiew.';
-
-                    showError(error);
-                })
-                .cutting_getBatches(assortment.value, cutDate, loginToken);
+        if (!data.date) {
+          showError("Wybierz datę cięcia.");
+          dateInput.focus();
+          return;
         }
 
-        assortment.addEventListener('change', loadBatches);
-        dateInput.addEventListener('change', loadBatches);
-
-        form.addEventListener('submit', function (e) {
-            e.preventDefault();
-
-            const data = {
-                date: dateInput.value,
-                assortment: assortment.value,
-                batch: batch.value,
-                weight: document.getElementById('weight').value
-            };
-
-            if (!data.date) {
-                showError('Wybierz datę cięcia.');
-                dateInput.focus();
-                return;
-            }
-
-            if (!data.assortment) {
-                showError('Wybierz asortyment.');
-                assortment.focus();
-                return;
-            }
-
-            if (!data.batch) {
-                showError('Wybierz partię produkcyjną.');
-                batch.focus();
-                return;
-            }
-
-            if (!data.weight) {
-                showError('Wpisz wagę.');
-                document.getElementById('weight').focus();
-                return;
-            }
-
-            if (isSubmitting) return;
-
-            isSubmitting = true;
-            button.disabled = true;
-            button.textContent = 'ZAPISYWANIE...';
-            status.textContent = '';
-            status.className = '';
-
-            google.script.run
-                .withSuccessHandler(function (result) {
-                    if (result && result.success === true) {
-                        status.textContent = result.message;
-                        status.className = 'success';
-
-                        form.reset();
-
-                        dateInput.value = localToday;
-
-                        batch.innerHTML =
-                            '<option value="">Najpierw wybierz asortyment</option>';
-
-                        batch.disabled = true;
-
-                        batchHint.textContent =
-                            'Partie zostaną pobrane z plików Wysiew.';
-
-                        window.scrollTo({
-                            top: 0,
-                            behavior: 'smooth'
-                        });
-
-                    } else {
-                        showError(
-                            'Nie otrzymano potwierdzenia zapisu. Sprawdź arkusz przed ponowną próbą.'
-                        );
-                    }
-
-                    isSubmitting = false;
-                    button.disabled = false;
-                    button.textContent = 'ZAPISZ DANE';
-                })
-                .withFailureHandler(function (error) {
-                    showError(error);
-
-                    isSubmitting = false;
-                    button.disabled = false;
-                    button.textContent = 'ZAPISZ DANE';
-                })
-                .cutting_submitEntry(data, loginToken);
-        });
-
-        function showError(error) {
-            let message = 'Wystąpił błąd.';
-
-            if (typeof error === 'string') {
-                message = error;
-            } else if (error && error.message) {
-                message = error.message;
-            }
-
-            status.textContent = message;
-            status.className = 'error';
+        if (!data.assortment) {
+          showError("Wybierz asortyment.");
+          assortment.focus();
+          return;
         }
+
+        if (!data.batch) {
+          showError("Wybierz partię produkcyjną.");
+          batch.focus();
+          return;
+        }
+
+        if (!data.weight) {
+          showError("Wpisz wagę.");
+          document.getElementById("weight").focus();
+          return;
+        }
+
+        if (isSubmitting) return;
+
+        isSubmitting = true;
+        button.disabled = true;
+        button.textContent = "ZAPISYWANIE...";
+        status.textContent = "";
+        status.className = "";
+
+        google.script.run
+          .withSuccessHandler(function (result) {
+            if (result && result.success === true) {
+              status.textContent = result.message;
+              status.className = "success";
+
+              form.reset();
+
+              dateInput.value = localToday;
+
+              batch.innerHTML =
+                '<option value="">Najpierw wybierz asortyment</option>';
+
+              batch.disabled = true;
+
+              batchHint.textContent = "Partie zostaną pobrane z plików Wysiew.";
+
+              window.scrollTo({
+                top: 0,
+                behavior: "smooth",
+              });
+            } else {
+              showError(
+                "Nie otrzymano potwierdzenia zapisu. Sprawdź arkusz przed ponowną próbą.",
+              );
+            }
+
+            isSubmitting = false;
+            button.disabled = false;
+            button.textContent = "ZAPISZ DANE";
+          })
+          .withFailureHandler(function (error) {
+            showError(error);
+
+            isSubmitting = false;
+            button.disabled = false;
+            button.textContent = "ZAPISZ DANE";
+          })
+          .cutting_submitEntry(data, loginToken);
+      });
+
+      function showError(error) {
+        let message = "Wystąpił błąd.";
+
+        if (typeof error === "string") {
+          message = error;
+        } else if (error && error.message) {
+          message = error.message;
+        }
+
+        status.textContent = message;
+        status.className = "error";
+      }
     </script>
-</body>
+  </body>
 </html>

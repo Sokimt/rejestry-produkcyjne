@@ -1,268 +1,289 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
-<head>
-    <base target="_top">
+  <head>
+    <base target="_top" />
     <?!= include('SharedStyles'); ?>
     <style>
-        * {
-            box-sizing: border-box;
-        }
+      * {
+        box-sizing: border-box;
+      }
 
+      body {
+        font-family: Arial, sans-serif;
+        background: #f1f4f1;
+        margin: 0;
+        padding: 20px;
+        color: #222;
+      }
+
+      .container {
+        max-width: 520px;
+        margin: 25px auto;
+        background: white;
+        padding: 30px;
+        border-radius: 18px;
+        box-shadow: 0 3px 15px rgba(0, 0, 0, 0.08);
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        margin-bottom: 34px;
+        transform: translateX(-22px);
+      }
+
+      .company-logo {
+        width: 95px;
+        height: auto;
+        object-fit: contain;
+        flex-shrink: 0;
+      }
+
+      h1 {
+        text-align: left;
+        font-size: 27px;
+        margin: 0 0 8px;
+      }
+
+      .subtitle {
+        color: #777;
+        margin: 0;
+        font-size: 16px;
+      }
+
+      .choice {
+        display: block;
+        width: 100%;
+        height: 72px;
+        margin-top: 18px;
+        border: none;
+        border-radius: 12px;
+        background: #16834a;
+        color: white;
+        font-size: 25px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .choice:hover {
+        background: #116d3d;
+      }
+
+      @media (max-width: 480px) {
         body {
-            font-family: Arial, sans-serif;
-            background: #f1f4f1;
-            margin: 0;
-            padding: 20px;
-            color: #222;
+          padding: 10px;
         }
 
         .container {
-            max-width: 520px;
-            margin: 25px auto;
-            background: white;
-            padding: 30px;
-            border-radius: 18px;
-            box-shadow: 0 3px 15px rgba(0,0,0,.08);
-        }
-
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 18px;
-            margin-bottom: 34px;
-            transform: translateX(-22px);
+          padding: 22px;
+          margin: 5px auto;
         }
 
         .company-logo {
-            width: 95px;
-            height: auto;
-            object-fit: contain;
-            flex-shrink: 0;
+          width: 70px;
         }
 
         h1 {
-            text-align: left;
-            font-size: 27px;
-            margin: 0 0 8px;
+          font-size: 22px;
         }
 
         .subtitle {
-            color: #777;
-            margin: 0;
-            font-size: 16px;
+          font-size: 14px;
         }
 
-        .choice {
-            display: block;
-            width: 100%;
-            height: 72px;
-            margin-top: 18px;
-            border: none;
-            border-radius: 12px;
-            background: #16834a;
-            color: white;
-            font-size: 25px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-            .choice:hover {
-                background: #116d3d;
-            }
-
-        @media(max-width: 480px) {
-            body {
-                padding: 10px;
-            }
-
-            .container {
-                padding: 22px;
-                margin: 5px auto;
-            }
-
-            .company-logo {
-                width: 70px;
-            }
-
-            h1 {
-                font-size: 22px;
-            }
-
-            .subtitle {
-                font-size: 14px;
-            }
-
-            .header {
-                transform: translateX(-16px);
-            }
-        }
-
-        /* Zachowanie wyglądu nagłówka na stronie wyboru */
         .header {
-            transform: translateX(-22px);
-            margin-bottom: 34px;
+          transform: translateX(-16px);
         }
+      }
 
-        .choice {
-            margin-top: 18px;
-        }
+      /* Zachowanie wyglądu nagłówka na stronie wyboru */
+      .header {
+        transform: translateX(-22px);
+        margin-bottom: 34px;
+      }
 
-        @media (max-width: 480px) {
-            .header {
-                transform: translateX(-16px);
-            }
+      .choice {
+        margin-top: 18px;
+      }
+
+      @media (max-width: 480px) {
+        .header {
+          transform: translateX(-16px);
         }
+      }
     </style>
-</head>
-<body>
+  </head>
+
+  <body>
     <div class="container">
-        <?!= renderHeader('REJESTRY PRODUKCYJNE', 'Wybierz formularz'); ?>
+      <?!= renderHeader('REJESTRY PRODUKCYJNE', 'Wybierz formularz'); ?>
 
-        <div id="loginPanel" style="display:none;">
-            <label for="loginPin">Wpisz swój PIN</label>
+      <div id="loginPanel" style="display: none">
+        <label for="loginPin">Wpisz swój PIN</label>
 
-            <input type="password"
-                   id="loginPin"
-                   inputmode="numeric"
-                   autocomplete="off"
-                   maxlength="6"
-                   placeholder="PIN">
+        <input
+          type="password"
+          id="loginPin"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="6"
+          placeholder="PIN"
+        />
 
-            <button type="button" id="loginButton" onclick="loginSubmit()">
-                ZALOGUJ
-            </button>
+        <button type="button" id="loginButton" onclick="loginSubmit()">
+          ZALOGUJ
+        </button>
 
-            <div id="loginStatus" class="status"></div>
+        <div id="loginStatus" class="status"></div>
+      </div>
+
+      <div id="loggedPanel" style="display: none">
+        <div id="loggedEmployee"></div>
+      </div>
+
+      <div id="appChoices" style="display: none">
+        <button
+          id="cuttingChoice"
+          class="choice"
+          onclick="window.top.location.href = '<?= appUrl ?>?page=cutting'"
+        >
+          CIĘCIE
+        </button>
+
+        <button
+          id="sowingChoice"
+          class="choice"
+          onclick="window.top.location.href = '<?= appUrl ?>?page=sowing'"
+        >
+          WYSIEW
+        </button>
+
+        <button
+          id="disposalChoice"
+          class="choice"
+          onclick="window.top.location.href = '<?= appUrl ?>?page=disposal'"
+        >
+          UTYLIZACJA
+        </button>
+
+        <div
+          id="noModulesMessage"
+          style="
+            display: none;
+            margin-top: 20px;
+            text-align: center;
+            color: #777;
+          "
+        >
+          Nie masz przydzielonych uprawnień do żadnego modułu.
         </div>
 
-        <div id="loggedPanel" style="display:none;">
-            <div id="loggedEmployee"></div>
-        </div>
-
-        <div id="appChoices" style="display:none;">
-            <button id="cuttingChoice" class="choice" onclick="window.top.location.href='<?= appUrl ?>?page=cutting'">
-                CIĘCIE
-            </button>
-
-            <button id="sowingChoice" class="choice" onclick="window.top.location.href='<?= appUrl ?>?page=sowing'">
-                WYSIEW
-            </button>
-
-            <button id="disposalChoice" class="choice" onclick="window.top.location.href='<?= appUrl ?>?page=disposal'">
-                UTYLIZACJA
-            </button>
-
-            <div id="noModulesMessage" style="display:none; margin-top:20px; text-align:center; color:#777;">
-                Nie masz przydzielonych uprawnień do żadnego modułu.
-            </div>
-
-            <button class="choice" type="button" onclick="loginLogout()">
-                WYLOGUJ
-            </button>
-        </div>
-
+        <button class="choice" type="button" onclick="loginLogout()">
+          WYLOGUJ
+        </button>
+      </div>
     </div>
 
     <script>
-        function loginSubmit() {
-            const pin = document.getElementById('loginPin').value.trim();
-            const status = document.getElementById('loginStatus');
-            const button = document.getElementById('loginButton');
+      function loginSubmit() {
+        const pin = document.getElementById("loginPin").value.trim();
+        const status = document.getElementById("loginStatus");
+        const button = document.getElementById("loginButton");
 
-            if (!pin) {
-                status.textContent = 'Wpisz PIN.';
-                status.className = 'status error';
-                return;
+        if (!pin) {
+          status.textContent = "Wpisz PIN.";
+          status.className = "status error";
+          return;
+        }
+
+        button.disabled = true;
+        status.textContent = "Sprawdzanie PIN-u...";
+
+        google.script.run
+          .withSuccessHandler(function (result) {
+            sessionStorage.setItem("loginToken", result.token);
+            showLoggedUser(result.employee);
+            button.disabled = false;
+            status.textContent = "";
+          })
+          .withFailureHandler(function (error) {
+            status.textContent = error.message || "Błąd logowania.";
+            status.className = "status error";
+            button.disabled = false;
+          })
+          .login_verifyPin(pin);
+      }
+
+      function showLoggedUser(employee) {
+        const permissions = employee.permissions || {};
+
+        document.getElementById("loginPanel").style.display = "none";
+        document.getElementById("loggedPanel").style.display = "block";
+        document.getElementById("appChoices").style.display = "block";
+
+        document.getElementById("loggedEmployee").textContent =
+          "Zalogowano: " + employee.fullName;
+
+        document.getElementById("cuttingChoice").style.display =
+          permissions.cutting ? "block" : "none";
+
+        document.getElementById("sowingChoice").style.display =
+          permissions.sowing ? "block" : "none";
+
+        document.getElementById("disposalChoice").style.display =
+          permissions.disposal ? "block" : "none";
+
+        document.getElementById("noModulesMessage").style.display =
+          !permissions.cutting && !permissions.sowing && !permissions.disposal
+            ? "block"
+            : "none";
+      }
+
+      function loginLogout() {
+        const token = sessionStorage.getItem("loginToken");
+
+        google.script.run
+          .withSuccessHandler(function () {
+            sessionStorage.removeItem("loginToken");
+
+            document.getElementById("loggedPanel").style.display = "none";
+            document.getElementById("appChoices").style.display = "none";
+            document.getElementById("loginPanel").style.display = "block";
+
+            document.getElementById("loginPin").value = "";
+            document.getElementById("loginStatus").textContent = "";
+          })
+          .withFailureHandler(function (error) {
+            alert("Nie udało się wylogować: " + error.message);
+          })
+          .login_logout(token);
+      }
+
+      window.addEventListener("load", function () {
+        const token = sessionStorage.getItem("loginToken");
+
+        if (!token) {
+          document.getElementById("loginPanel").style.display = "block";
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler(function (employee) {
+            if (employee) {
+              showLoggedUser(employee);
+            } else {
+              sessionStorage.removeItem("loginToken");
+              document.getElementById("loginPanel").style.display = "block";
             }
-
-            button.disabled = true;
-            status.textContent = 'Sprawdzanie PIN-u...';
-
-            google.script.run
-                .withSuccessHandler(function (result) {
-                    sessionStorage.setItem('loginToken', result.token);
-                    showLoggedUser(result.employee);
-                    button.disabled = false;
-                    status.textContent = '';
-                })
-                .withFailureHandler(function (error) {
-                    status.textContent = error.message || 'Błąd logowania.';
-                    status.className = 'status error';
-                    button.disabled = false;
-                })
-                .login_verifyPin(pin);
-        }
-
-        function showLoggedUser(employee) {
-            const permissions = employee.permissions || {};
-
-            document.getElementById('loginPanel').style.display = 'none';
-            document.getElementById('loggedPanel').style.display = 'block';
-            document.getElementById('appChoices').style.display = 'block';
-
-            document.getElementById('loggedEmployee').textContent =
-                'Zalogowano: ' + employee.fullName;
-
-            document.getElementById('cuttingChoice').style.display =
-                permissions.cutting ? 'block' : 'none';
-
-            document.getElementById('sowingChoice').style.display =
-                permissions.sowing ? 'block' : 'none';
-
-            document.getElementById('disposalChoice').style.display =
-                permissions.disposal ? 'block' : 'none';
-
-            document.getElementById('noModulesMessage').style.display =
-                (!permissions.cutting && !permissions.sowing && !permissions.disposal)
-                    ? 'block'
-                    : 'none';
-        }
-
-        function loginLogout() {
-            const token = sessionStorage.getItem('loginToken');
-
-            google.script.run
-                .withSuccessHandler(function () {
-                    sessionStorage.removeItem('loginToken');
-
-                    document.getElementById('loggedPanel').style.display = 'none';
-                    document.getElementById('appChoices').style.display = 'none';
-                    document.getElementById('loginPanel').style.display = 'block';
-
-                    document.getElementById('loginPin').value = '';
-                    document.getElementById('loginStatus').textContent = '';
-                })
-                .withFailureHandler(function (error) {
-                    alert('Nie udało się wylogować: ' + error.message);
-                })
-                .login_logout(token);
-        }
-
-        window.addEventListener('load', function () {
-            const token = sessionStorage.getItem('loginToken');
-
-            if (!token) {
-                document.getElementById('loginPanel').style.display = 'block';
-                return;
-            }
-
-            google.script.run
-                .withSuccessHandler(function (employee) {
-                    if (employee) {
-                        showLoggedUser(employee);
-                    } else {
-                        sessionStorage.removeItem('loginToken');
-                        document.getElementById('loginPanel').style.display = 'block';
-                    }
-                })
-                .withFailureHandler(function () {
-                    sessionStorage.removeItem('loginToken');
-                    document.getElementById('loginPanel').style.display = 'block';
-                })
-                .login_getSession(token);
-        });
+          })
+          .withFailureHandler(function () {
+            sessionStorage.removeItem("loginToken");
+            document.getElementById("loginPanel").style.display = "block";
+          })
+          .login_getSession(token);
+      });
     </script>
-
-</body>
+  </body>
 </html>

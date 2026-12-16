@@ -5,29 +5,27 @@
 /**
  * Zabezpiecza tekst przed potraktowaniem go jako formuły w arkuszu.
  */
-const safeText = value =>
-    /^[=+\-@]/.test(value) ? "'" + value : value;
+const safeText = (value) => (/^[=+\-@]/.test(value) ? "'" + value : value);
 
 function getAssortmentConfig() {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName('Asortymenty');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("Asortymenty");
 
-    if (!sheet) {
-        throw new Error('Nie znaleziono zakładki Asortymenty w konfiguracji.');
-    }
+  if (!sheet) {
+    throw new Error("Nie znaleziono zakładki Asortymenty w konfiguracji.");
+  }
 
-    const lastRow = sheet.getLastRow();
+  const lastRow = sheet.getLastRow();
 
-    if (lastRow < 2) return [];
+  if (lastRow < 2) return [];
 
-    const values = sheet.getRange(2, 1, lastRow - 1, 3)
-        .getDisplayValues();
+  const values = sheet.getRange(2, 1, lastRow - 1, 3).getDisplayValues();
 
-    return values
-        .map(row => ({
-            assortment: String(row[0] || '').trim(),
-            type: String(row[1] || '').trim(),
-            seedBatch: String(row[2] || '').trim()
-        }))
-        .filter(row => row.assortment);
+  return values
+    .map((row) => ({
+      assortment: String(row[0] || "").trim(),
+      type: String(row[1] || "").trim(),
+      seedBatch: String(row[2] || "").trim(),
+    }))
+    .filter((row) => row.assortment);
 }
