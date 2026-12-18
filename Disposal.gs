@@ -159,6 +159,14 @@ function disposal_submitEntry(data, token) {
       data.packageCount,
       "Liczba utylizowanych opakowań",
     );
+
+    // Obliczenie masy gotowych opakowań w kg
+    const gramatureGrams = disposal_positiveNumber(
+      gramature,
+      "Gramatura opakowania",
+    );
+
+    massKg = (packageCount * gramatureGrams) / 1000;
   } else {
     throw new Error("Nieobsługiwane miejsce utylizacji.");
   }
